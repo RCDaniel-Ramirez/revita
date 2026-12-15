@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { authController } from '../../main/container';
+import { crearAuthRouter } from './auth.routes';
 
 export const v1Router = Router();
 
@@ -7,10 +9,12 @@ v1Router.get('/health', (_req, res) => {
   res.json({ status: 'ok', version: 'v1' });
 });
 
+// Módulo de autenticación (RF01, RF02, RF04, RF07)
+v1Router.use('/auth', crearAuthRouter(authController));
+
 /*
  * TODO: montar aquí los routers de cada módulo, con su middleware de rol (RF07):
  *
- *   v1Router.use('/auth',         authRouter);          // RF01-RF04, RF07
  *   v1Router.use('/reportes',     reportesRouter);      // RF08-RF10
  *   v1Router.use('/recolecciones',recoleccionesRouter); // RF11-RF14
  *   v1Router.use('/puntos',       puntosRouter);        // RF15-RF16

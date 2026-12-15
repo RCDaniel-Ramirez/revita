@@ -1,0 +1,34 @@
+import { LoginUseCase } from '../application/use-cases/auth/LoginUseCase';
+import { LogoutUseCase } from '../application/use-cases/auth/LogoutUseCase';
+import { ObtenerPerfilUseCase } from '../application/use-cases/auth/ObtenerPerfilUseCase';
+import { RefrescarTokenUseCase } from '../application/use-cases/auth/RefrescarTokenUseCase';
+import { RegistrarCiudadanoUseCase } from '../application/use-cases/auth/RegistrarCiudadanoUseCase';
+import { prisma } from '../infrastructure/database/prismaClient';
+import { PrismaBarrioRepository } from '../infrastructure/database/PrismaBarrioRepository';
+import { PrismaRefreshTokenRepository } from '../infrastructure/database/PrismaRefreshTokenRepository';
+import { PrismaUsuarioRepository } from '../infrastructure/database/PrismaUsuarioRepository';
+import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
+import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
+import { crearAuthController } from '../presentation/controllers/auth.controller';
+
+/**
+ * Composition Root.
+ *
+ * Único lugar donde la infraestructura concreta (Prisma, bcrypt, JWT) se une
+ * con los casos de uso. Las capas internas no se conocen entre sí: aquí se
+ * inyectan las dependencias (RNF11).
+ */
+
+const usuarioRepo = new PrismaUsuarioRepository(prisma);
+const barrioRepo = new PrismaBarrioRepository(prisma);
+const refreshRepo = new PrismaRefreshTokenRepository(prisma);
+const hasher = new BcryptHasher();
+const tokenService = new JwtTokenService();
+
+export const authController = crearAuthController({
+  registrarCiudadano: new RegistrarCiudadanoUseCase(usuarioRepo, barrioRepo, hasher),
+  login: new LoginUseCase(usuarioRepo, refreshRepo, hasher, tokenService),
+  refrescarToken: new RefrescarTokenUseCase(usuarioRepo, refreshRepo, tokenService),
+  logout: new LogoutUseCase(refreshRepo, tokenService),
+  obtenerPerfil: new ObtenerPerfilUseCase(usuarioRepo),
+});
