@@ -1,0 +1,491 @@
+Estructura del Monorepo
+El repositorio se organiza en un monorepo que centraliza los tres entornos clientes, el backend, los scripts de base de datos y la documentación exigida para la entrega (numeral 2.4):
+
+Plaintext
+reciclaje-por-barrio/
+├── backend/                  # API REST (Node.js + TS + Express + Prisma)
+├── web/                      # Sitio Web (React + Vite + Tailwind)
+├── desktop/                  # App Escritorio (Electron + React + Leaflet) -> .exe
+├── mobile/                   # App Móvil (React Native / Expo) -> .apk
+├── database/
+│   ├── 01_schema.sql         # DDL, índices y vista v_tablero_publico
+│   ├── 02_seed.sql           # Barrios, materiales y admin inicial
+│   └── backup.sh             # Script pg_dump / pg_restore (RNF09)
+├── docs/
+│   └── diagramas/            # Diagramas C4, ER y Secuencia
+└── README.md                 # Guía de instalación, despliegue y pruebas
+2. Arquitectura Limpia en backend/
+Cada capa cumple la regla de dependencia (solo apunta hacia adentro):
+
+Plaintext
+backend/
+├── prisma/
+│   └── schema.prisma
+├── src/
+│   ├── domain/                         # Entidades puras y errores de dominio
+│   │   ├── entities/
+│   │   └── errors/DomainError.ts
+│   ├── application/                    # Casos de uso y Puertos (Interfaces)
+│   │   ├── ports/
+│   │   │   ├── IUnitOfWork.ts
+│   │   │   ├── IHasher.ts
+│   │   │   └── ITokenService.ts
+│   │   └── use-cases/
+│   │       ├── auth/
+│   │       ├── reportes/
+│   │       ├── recolecciones/RegistrarRecoleccionUseCase.ts
+│   │       └── puntos/CanjearRecompensaUseCase.ts
+│   ├── infrastructure/                 # Adaptadores (Prisma, bcrypt, JWT, Storage)
+│   │   ├── database/prismaClient.ts
+│   │   ├── security/BcryptHasher.ts
+│   │   └── storage/LocalImageStorage.ts
+│   ├── presentation/                   # Express, Controladores, DTOs (Zod), Middlewares
+│   │   ├── middlewares/
+│   │   │   ├── auth.middleware.ts      # JWT + RBAC (RF07, RNF02)
+│   │   │   ├── upload.middleware.ts    # Magic bytes + Sharp (RNF14)
+│   │   │   └── error.middleware.ts
+│   │   ├── controllers/
+│   │   └── routes/v1.routes.ts
+│   ├── app.ts                          # Configuración Express + Hardening
+│   └── server.ts                       # Arranque del servidor
+├── tests/                              # Pruebas unitarias con Vitest (RNF11)
+├── .env.example
+├── package.json
+└── tsconfig.json
+3. Configuración Inicial del Backend
+backend/package.json
+JSON
+{
+  "name": "reciclaje-backend",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "prisma:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.20.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.1",
+    "file-type": "^19.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.33.5",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.7.4",
+    "prisma": "^5.20.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.2"
+  }
+}
+backend/prisma/schema.prisma
+Fragmento de código
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  CIUDADANO
+  GESTOR
+  ADMIN
+}
+
+enum EstadoReporte {
+  PENDIENTE
+  RECOGIDO
+  CANCELADO
+}
+
+enum TipoMovimiento {
+  GANADO
+  CANJEADO
+}
+
+model Barrio {
+  id       Int       @id @default(autoincrement())
+  nombre   String    @unique @db.VarChar(100)
+  activo   Boolean   @default(true)
+  usuarios Usuario[]
+  reportes Reporte[]
+
+  @@map("barrios")
+}
+
+model Material {
+  id            Int       @id @default(autoincrement())
+  nombre        String    @unique @db.VarChar(80)
+  puntosPorKilo Int       @map("puntos_por_kilo")
+  activo        Boolean   @default(true)
+  reportes      Reporte[]
+
+  @@map("materiales")
+}
+
+model Recompensa {
+  id          Int                @id @default(autoincrement())
+  nombre      String             @db.VarChar(120)
+  descripcion String?
+  costoPuntos Int                @map("costo_puntos")
+  activo      Boolean            @default(true)
+  movimientos MovimientoPuntos[]
+
+  @@map("recompensas")
+}
+
+model Usuario {
+  id                   String             @id @default(uuid()) @db.Uuid
+  nombre               String             @db.VarChar(120)
+  correo               String             @unique @db.VarChar(150)
+  telefono             String             @db.VarChar(25)
+  passwordHash         String             @map("password_hash") @db.VarChar(255)
+  rol                  RolUsuario         @default(CIUDADANO)
+  barrioId             Int?               @map("barrio_id")
+  saldoPuntos          Int                @default(0) @map("saldo_puntos")
+  activo               Boolean            @default(true)
+  aceptaDatos          Boolean            @map("acepta_datos")
+  fechaAceptacionDatos DateTime           @default(now()) @map("fecha_aceptacion_datos")
+  fechaRegistro        DateTime           @default(now()) @map("fecha_registro")
+
+  barrio         Barrio?            @relation(fields: [barrioId], references: [id])
+  refreshTokens  RefreshToken[]
+  reportes       Reporte[]          @relation("CiudadanoReportes")
+  recolecciones  Recoleccion[]      @relation("GestorRecolecciones")
+  movimientos    MovimientoPuntos[]
+
+  @@map("usuarios")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  usuarioId String   @map("usuario_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash") @db.VarChar(255)
+  expiraEn  DateTime @map("expira_en")
+  revocado  Boolean  @default(false)
+  creadoEn  DateTime @default(now()) @map("creado_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Reporte {
+  id            String        @id @default(uuid()) @db.Uuid
+  ciudadanoId   String        @map("ciudadano_id") @db.Uuid
+  materialId    Int           @map("material_id")
+  barrioId      Int           @map("barrio_id")
+  descripcion   String?       @db.VarChar(500)
+  fotoUrl       String        @map("foto_url") @db.VarChar(255)
+  latitud       Decimal?      @db.Decimal(9, 6)
+  longitud      Decimal?      @db.Decimal(9, 6)
+  estado        EstadoReporte @default(PENDIENTE)
+  fechaCreacion DateTime      @default(now()) @map("fecha_creacion")
+
+  ciudadano   Usuario      @relation("CiudadanoReportes", fields: [ciudadanoId], references: [id])
+  material    Material     @relation(fields: [materialId], references: [id])
+  barrio      Barrio       @relation(fields: [barrioId], references: [id])
+  recoleccion Recoleccion?
+
+  @@index([estado, barrioId])
+  @@index([ciudadanoId])
+  @@map("reportes")
+}
+
+model Recoleccion {
+  id               String   @id @default(uuid()) @db.Uuid
+  reporteId        String   @unique @map("reporte_id") @db.Uuid
+  gestorId         String   @map("gestor_id") @db.Uuid
+  pesoKg           Decimal  @map("peso_kg") @db.Decimal(8, 2)
+  puntosGenerados  Int      @map("puntos_generados")
+  fechaRecoleccion DateTime @default(now()) @map("fecha_recoleccion")
+
+  reporte    Reporte           @relation(fields: [reporteId], references: [id])
+  gestor     Usuario           @relation("GestorRecolecciones", fields: [gestorId], references: [id])
+  movimiento MovimientoPuntos?
+
+  @@index([gestorId])
+  @@map("recolecciones")
+}
+
+model MovimientoPuntos {
+  id            String         @id @default(uuid()) @db.Uuid
+  ciudadanoId   String         @map("ciudadano_id") @db.Uuid
+  tipo          TipoMovimiento
+  puntos        Int
+  recoleccionId String?        @unique @map("recoleccion_id") @db.Uuid
+  recompensaId  Int?           @map("recompensa_id")
+  fecha         DateTime       @default(now())
+
+  ciudadano   Usuario      @relation(fields: [ciudadanoId], references: [id])
+  recoleccion Recoleccion? @relation(fields: [recoleccionId], references: [id])
+  recompensa  Recompensa?  @relation(fields: [recompensaId], references: [id])
+
+  @@index([ciudadanoId, fecha(sort: Desc)])
+  @@map("movimientos_puntos")
+}
+4. Núcleo de Hardening (Middlewares)
+Autenticación JWT y Control de Acceso por Rol (src/presentation/middlewares/auth.middleware.ts)
+Cumple RF07 y RNF02: la API valida el token y el rol en cada petición, sin confiar en el cliente.
+
+TypeScript
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { RolUsuario } from '@prisma/client';
+
+export interface AuthPayload {
+  sub: string;
+  rol: RolUsuario;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthPayload;
+    }
+  }
+}
+
+export const authenticateJWT = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token de acceso requerido.' });
+  }
+
+  const token = authHeader.slice(7);
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as AuthPayload;
+    req.user = { sub: decoded.sub, rol: decoded.rol };
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Token inválido o expirado.' });
+  }
+};
+
+export const authorizeRoles = (...rolesPermitidos: RolUsuario[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user || !rolesPermitidos.includes(req.user.rol)) {
+      return res.status(403).json({ error: 'No tiene permisos para realizar esta acción.' });
+    }
+    return next();
+  };
+};
+Validación Segura de Fotografías (src/presentation/middlewares/upload.middleware.ts)
+Cumple RNF14: límite estricto de 5 MB, verificación de magic bytes (JPG/PNG reales), eliminación de metadatos EXIF y renombrado con UUID para prevenir Path Traversal.
+
+TypeScript
+import multer from 'multer';
+import { Request, Response, NextFunction } from 'express';
+import { fileTypeFromBuffer } from 'file-type';
+import sharp from 'sharp';
+import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs/promises';
+
+const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png']);
+const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
+
+export const uploadMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_SIZE_BYTES, files: 1 },
+}).single('foto');
+
+export const validateAndSaveImage = async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'La fotografía del material es obligatoria.' });
+  }
+
+  const detected = await fileTypeFromBuffer(req.file.buffer);
+  if (!detected || !ALLOWED_MIMES.has(detected.mime)) {
+    return res.status(400).json({ error: 'Formato no permitido. Solo se aceptan imágenes JPG o PNG.' });
+  }
+
+  await fs.mkdir(UPLOAD_DIR, { recursive: true });
+  const ext = detected.ext === 'png' ? 'png' : 'jpg';
+  const safeFilename = `${crypto.randomUUID()}.${ext}`;
+  const fullPath = path.join(UPLOAD_DIR, safeFilename);
+
+  // Re-codifica la imagen con sharp para eliminar metadatos EXIF y posibles payloads ocultos
+  const pipeline = sharp(req.file.buffer).rotate().resize({ width: 1600, withoutEnlargement: true });
+  if (ext === 'png') {
+    await pipeline.png({ compressionLevel: 8 }).toFile(fullPath);
+  } else {
+    await pipeline.jpeg({ quality: 82 }).toFile(fullPath);
+  }
+
+  req.body.fotoUrl = `/uploads/${safeFilename}`;
+  return next();
+};
+5. Caso de Uso Crítico: Recolección y Puntos (Arquitectura Limpia)
+src/application/use-cases/recolecciones/RegistrarRecoleccionUseCase.ts
+Implementa RF13, RF14, RNF10 (transacción atómica) y RNF11 (desacoplado mediante interfaz para pruebas unitarias con mocks).
+
+TypeScript
+import { DomainError } from '../../../domain/errors/DomainError';
+
+export interface RegistrarRecoleccionInput {
+  reporteId: string;
+  gestorId: string;
+  pesoKg: number;
+}
+
+export interface RegistrarRecoleccionOutput {
+  recoleccionId: string;
+  puntosGenerados: number;
+}
+
+export interface IRecoleccionRepository {
+  ejecutarRecoleccionAtomica(
+    input: RegistrarRecoleccionInput
+  ): Promise<RegistrarRecoleccionOutput>;
+}
+
+export class RegistrarRecoleccionUseCase {
+  constructor(private readonly recoleccionRepo: IRecoleccionRepository) {}
+
+  async execute(input: RegistrarRecoleccionInput): Promise<RegistrarRecoleccionOutput> {
+    if (!Number.isFinite(input.pesoKg) || input.pesoKg <= 0 || input.pesoKg > 10000) {
+      throw new DomainError('El peso registrado debe ser un valor positivo válido.', 400);
+    }
+
+    return this.recoleccionRepo.ejecutarRecoleccionAtomica(input);
+  }
+}
+Adaptador Prisma con Bloqueo de Fila (src/infrastructure/database/PrismaRecoleccionRepository.ts)
+TypeScript
+import { PrismaClient } from '@prisma/client';
+import {
+  IRecoleccionRepository,
+  RegistrarRecoleccionInput,
+  RegistrarRecoleccionOutput,
+} from '../../application/use-cases/recolecciones/RegistrarRecoleccionUseCase';
+import { DomainError } from '../../domain/errors/DomainError';
+
+export class PrismaRecoleccionRepository implements IRecoleccionRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async ejecutarRecoleccionAtomica(
+    input: RegistrarRecoleccionInput
+  ): Promise<RegistrarRecoleccionOutput> {
+    return this.prisma.$transaction(async (tx) => {
+      // Bloqueo pesimista a nivel de fila para evitar doble recolección concurrente (RNF10)
+      const rows = await tx.$queryRaw<
+        Array<{ id: string; estado: string; ciudadano_id: string; material_id: number }>
+      >`
+        SELECT id, estado::text, ciudadano_id, material_id
+        FROM reportes
+        WHERE id = ${input.reporteId}::uuid
+        FOR UPDATE
+      `;
+
+      const reporte = rows[0];
+      if (!reporte) {
+        throw new DomainError('Reporte no encontrado.', 404);
+      }
+      if (reporte.estado !== 'PENDIENTE') {
+        throw new DomainError('El reporte ya fue recogido o cancelado.', 409);
+      }
+
+      const material = await tx.material.findUniqueOrThrow({
+        where: { id: reporte.material_id },
+      });
+
+      const puntosGenerados = Math.round(input.pesoKg * material.puntosPorKilo);
+
+      const recoleccion = await tx.recoleccion.create({
+        data: {
+          reporteId: input.reporteId,
+          gestorId: input.gestorId,
+          pesoKg: input.pesoKg,
+          puntosGenerados,
+        },
+      });
+
+      await tx.reporte.update({
+        where: { id: input.reporteId },
+        data: { estado: 'RECOGIDO' },
+      });
+
+      await tx.movimientoPuntos.create({
+        data: {
+          ciudadanoId: reporte.ciudadano_id,
+          tipo: 'GANADO',
+          puntos: puntosGenerados,
+          recoleccionId: recoleccion.id,
+        },
+      });
+
+      await tx.usuario.update({
+        where: { id: reporte.ciudadano_id },
+        data: { saldoPuntos: { increment: puntosGenerados } },
+      });
+
+      return { recoleccionId: recoleccion.id, puntosGenerados };
+    });
+  }
+}
+6. Configuración Principal Endurecida (src/app.ts)
+TypeScript
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { v1Router } from './presentation/routes/v1.routes';
+import { errorHandler } from './presentation/middlewares/error.middleware';
+
+export const app = express();
+
+// Cabeceras de seguridad HTTP (RNF01)
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// CORS restrictivo por variables de entorno
+const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173').split(',');
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Permite peticiones sin Origin (apps móviles/escritorio nativas) o orígenes autorizados
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Origen no permitido por CORS'));
+    },
+    credentials: true,
+  })
+);
+
+// Límite de tasa global y estricto para autenticación
+app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true }));
+app.use('/api/v1', rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true }));
+
+app.use(express.json({ limit: '1mb' }));
+
+// Servicio seguro de imágenes subidas (sin ejecución de scripts)
+app.use(
+  '/uploads',
+  express.static(path.resolve(process.cwd(), 'uploads'), {
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'");
+    },
+  })
+);
+
+app.use('/api/v1', v1Router);
+app.use(errorHandler);

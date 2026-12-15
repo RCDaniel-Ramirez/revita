@@ -1,0 +1,183 @@
+1. Stack Tecnológico SeleccionadoPara maximizar la coherencia técnica, facilitar el mantenimiento y cumplir con la entrega de los tres entornos compilados dentro del plazo del proyecto, se adopta un ecosistema unificado basado en TypeScript sobre una base de datos PostgreSQL. Esto permite compartir contratos de datos (DTOs, validaciones y modelos) entre el backend y los tres clientes.ComponenteTecnologías y FrameworksArtefacto de EntregaJustificación ArquitectónicaBackend API RESTNode.js 20 LTS + TypeScript + Express + Prisma ORMServidor HTTP/HTTPS (dist/)Tipado estricto para Arquitectura Limpia; Prisma garantiza consultas parametrizadas (RNF13) y transacciones ACID nativas (RNF10).Base de DatosPostgreSQL 16Scripts .sql (DDL, vistas, índices y script pg_dump)Motor relacional robusto con bloqueo FOR UPDATE, restricciones CHECK/UNIQUE, vistas rápidas (RNF03) y respaldo sencillo (RNF09).Sitio WebReact 18 + TypeScript + Vite + Tailwind CSS + RechartsBundle estático (dist/)Carga rápida para el tablero público (RF18) y diseño responsivo adaptado a móviles (RNF07).App de EscritorioElectron + React + TypeScript + Leaflet (OpenStreetMap)Instalador/Ejecutable .exe (electron-builder)Reutiliza la lógica de consumo de API; Leaflet permite mostrar los reportes en mapa sin costos de licencia (RF12).App MóvilReact Native (Expo) + TypeScriptInstalador Android .apk (EAS / Gradle)Acceso nativo a cámara (expo-image-picker, RF08) y GPS (expo-location, RF09) con compilación directa a APK.Librerías de Hardening y Calidad (Backend)Validación de entradas (RNF13): zod (esquemas estrictos antes de entrar a los casos de uso).Seguridad HTTP y Rate Limiting (RNF01): helmet (cabeceras seguras), cors (orígenes permitidos) y express-rate-limit (mitigación de fuerza bruta en /auth/login).Criptografía y Auth (RNF01, RNF02): bcryptjs (hash de contraseñas con salt) y jsonwebtoken (Access Token 15 min + Refresh Token revocable).Control de archivos (RNF14): multer (límite 5 MB) + file-type (validación de magic bytes JPG/PNG) + sharp (re-codificación para eliminar metadatos EXIF y evitar cargas maliciosas).Pruebas unitarias (RNF11): vitest (pruebas aisladas de los casos de uso inyectando mocks de repositorios).2. Diseño de la Base de Datos (PostgreSQL)El esquema relacional garantiza la integridad referencial, la trazabilidad del historial de puntos (patrón Ledger en movimientos_puntos) y la imposibilidad física de recoger un mismo reporte dos veces (UNIQUE en recolecciones.reporte_id).Diagrama Entidad-Relación (ER)MermaiderDiagram
+    BARRIOS ||--o{ USUARIOS : "reside en"
+    BARRIOS ||--o{ REPORTES : "ubicado en"
+    USUARIOS ||--o{ REFRESH_TOKENS : "posee"
+    USUARIOS ||--o{ REPORTES : "crea (ciudadano)"
+    USUARIOS ||--o{ RECOLECCIONES : "registra (gestor)"
+    USUARIOS ||--o{ MOVIMIENTOS_PUNTOS : "acumula/canjea"
+    MATERIALES ||--o{ REPORTES : "clasifica"
+    REPORTES ||--o| RECOLECCIONES : "tiene maximo una"
+    RECOLECCIONES ||--o| MOVIMIENTOS_PUNTOS : "genera"
+    RECOMPENSAS ||--o{ MOVIMIENTOS_PUNTOS : "se canjea en"
+
+    BARRIOS {
+        int id PK
+        string nombre UK
+        boolean activo
+    }
+    MATERIALES {
+        int id PK
+        string nombre UK
+        int puntos_por_kilo
+        boolean activo
+    }
+    USUARIOS {
+        uuid id PK
+        string nombre
+        string correo UK
+        string telefono
+        string password_hash
+        enum rol "CIUDADANO|GESTOR|ADMIN"
+        int barrio_id FK
+        int saldo_puntos
+        boolean activo
+        boolean acepta_datos
+        timestamp fecha_aceptacion_datos
+        timestamp fecha_registro
+    }
+    REPORTES {
+        uuid id PK
+        uuid ciudadano_id FK
+        int material_id FK
+        int barrio_id FK
+        string descripcion
+        string foto_url
+        decimal latitud
+        decimal longitud
+        enum estado "PENDIENTE|RECOGIDO|CANCELADO"
+        timestamp fecha_creacion
+    }
+    RECOLECCIONES {
+        uuid id PK
+        uuid reporte_id FK, UK
+        uuid gestor_id FK
+        decimal peso_kg
+        int puntos_generados
+        timestamp fecha_recoleccion
+    }
+    RECOMPENSAS {
+        int id PK
+        string nombre
+        string descripcion
+        int costo_puntos
+        boolean activo
+    }
+    MOVIMIENTOS_PUNTOS {
+        uuid id PK
+        uuid ciudadano_id FK
+        enum tipo "GANADO|CANJEADO"
+        int puntos
+        uuid recoleccion_id FK
+        int recompensa_id FK
+        timestamp fecha
+    }
+Script DDL Base (Con Índices, Restricciones y Vista Pública)SQL-- Tipos enumerados para integridad de dominio
+CREATE TYPE rol_usuario AS ENUM ('CIUDADANO', 'GESTOR', 'ADMIN');
+CREATE TYPE estado_reporte AS ENUM ('PENDIENTE', 'RECOGIDO', 'CANCELADO');
+CREATE TYPE tipo_movimiento AS ENUM ('GANADO', 'CANJEADO');
+
+-- 1. Catálogos
+CREATE TABLE barrios (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    activo BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE materiales (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL UNIQUE,
+    puntos_por_kilo INT NOT NULL CHECK (puntos_por_kilo > 0),
+    activo BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE recompensas (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    descripcion TEXT,
+    costo_puntos INT NOT NULL CHECK (costo_puntos > 0),
+    activo BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- 2. Usuarios y Seguridad (RF01-RF07, RNF01, RNF12)
+CREATE TABLE usuarios (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nombre VARCHAR(120) NOT NULL,
+    correo VARCHAR(150) NOT NULL UNIQUE,
+    telefono VARCHAR(25) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    rol rol_usuario NOT NULL DEFAULT 'CIUDADANO',
+    barrio_id INT REFERENCES barrios(id),
+    saldo_puntos INT NOT NULL DEFAULT 0 CHECK (saldo_puntos >= 0),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    acepta_datos BOOLEAN NOT NULL CHECK (acepta_datos = TRUE),
+    fecha_aceptacion_datos TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    fecha_registro TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE refresh_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    expira_en TIMESTAMPTZ NOT NULL,
+    revocado BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Operación: Reportes y Recolecciones (RF08-RF14, RNF10)
+CREATE TABLE reportes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ciudadano_id UUID NOT NULL REFERENCES usuarios(id),
+    material_id INT NOT NULL REFERENCES materiales(id),
+    barrio_id INT NOT NULL REFERENCES barrios(id),
+    descripcion VARCHAR(500),
+    foto_url VARCHAR(255) NOT NULL,
+    latitud DECIMAL(9, 6),
+    longitud DECIMAL(9, 6),
+    estado estado_reporte NOT NULL DEFAULT 'PENDIENTE',
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE recolecciones (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    reporte_id UUID NOT NULL UNIQUE REFERENCES reportes(id), -- Evita doble recolección (RNF10)
+    gestor_id UUID NOT NULL REFERENCES usuarios(id),
+    peso_kg DECIMAL(8, 2) NOT NULL CHECK (peso_kg > 0),
+    puntos_generados INT NOT NULL CHECK (puntos_generados >= 0),
+    fecha_recoleccion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 4. Ledger de Puntos (RF15-RF16)
+CREATE TABLE movimientos_puntos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ciudadano_id UUID NOT NULL REFERENCES usuarios(id),
+    tipo tipo_movimiento NOT NULL,
+    puntos INT NOT NULL CHECK (puntos > 0),
+    recoleccion_id UUID REFERENCES recolecciones(id),
+    recompensa_id INT REFERENCES recompensas(id),
+    fecha TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_origen_movimiento CHECK (
+        (tipo = 'GANADO' AND recoleccion_id IS NOT NULL AND recompensa_id IS NULL) OR
+        (tipo = 'CANJEADO' AND recompensa_id IS NOT NULL AND recoleccion_id IS NULL)
+    )
+);
+
+-- 5. Índices de rendimiento (RNF03)
+CREATE INDEX idx_reportes_estado_barrio ON reportes(estado, barrio_id);
+CREATE INDEX idx_reportes_ciudadano ON reportes(ciudadano_id);
+CREATE INDEX idx_movimientos_ciudadano ON movimientos_puntos(ciudadano_id, fecha DESC);
+CREATE INDEX idx_recolecciones_gestor ON recolecciones(gestor_id);
+
+-- 6. Vista para el Tablero Público (RF18, RNF03)
+CREATE OR REPLACE VIEW v_tablero_publico AS
+SELECT
+    b.id AS barrio_id,
+    b.nombre AS barrio,
+    m.id AS material_id,
+    m.nombre AS material,
+    COUNT(rec.id) AS total_recolecciones,
+    COALESCE(SUM(rec.peso_kg), 0) AS total_kilos
+FROM recolecciones rec
+JOIN reportes rep ON rec.reporte_id = rep.id
+JOIN barrios b ON rep.barrio_id = b.id
+JOIN materiales m ON rep.material_id = m.id
+GROUP BY b.id, b.nombre, m.id, m.nombre;

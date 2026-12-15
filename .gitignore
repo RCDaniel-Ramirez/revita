@@ -1,0 +1,42 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Builds (los ejecutables compilados NO se versionan, se adjuntan en release)
+dist/
+build/
+out/
+release/
+*.exe
+
+# Variables de entorno: nunca se versionan secretos
+.env
+.env.*
+!.env.example
+
+# Fotografías subidas en desarrollo
+uploads/
+
+# Expo / React Native
+.expo/
+.expo-shared/
+android/
+ios/
+
+# Pruebas y cobertura
+coverage/
+.vitest/
+
+# Logs y temporales
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/

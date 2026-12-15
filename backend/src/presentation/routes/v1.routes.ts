@@ -1,0 +1,20 @@
+import { Router } from 'express';
+
+export const v1Router = Router();
+
+/** Comprobación de salud para despliegues y monitoreo. */
+v1Router.get('/health', (_req, res) => {
+  res.json({ status: 'ok', version: 'v1' });
+});
+
+/*
+ * TODO: montar aquí los routers de cada módulo, con su middleware de rol (RF07):
+ *
+ *   v1Router.use('/auth',         authRouter);          // RF01-RF04, RF07
+ *   v1Router.use('/reportes',     reportesRouter);      // RF08-RF10
+ *   v1Router.use('/recolecciones',recoleccionesRouter); // RF11-RF14
+ *   v1Router.use('/puntos',       puntosRouter);        // RF15-RF16
+ *   v1Router.use('/recompensas',  recompensasRouter);   // RF17
+ *   v1Router.use('/tablero',      tableroRouter);       // RF18
+ *   v1Router.use('/admin',        adminRouter);         // RF05, RF06, RF19
+ */
