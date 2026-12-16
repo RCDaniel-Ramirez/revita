@@ -42,6 +42,13 @@ const crearDependencias = () => {
         fechaRegistro: data.fechaRegistro,
       }),
     ),
+    listar: vi.fn(async () => ({ items: [], total: 0, page: 1, limit: 20 })),
+    actualizarRol: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivo: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
   };
   const barrioRepo: IBarrioRepository = { existeActivo: vi.fn(async () => true) };
   const hasher: IHasher = {

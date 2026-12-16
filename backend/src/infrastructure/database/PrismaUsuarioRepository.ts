@@ -1,9 +1,13 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import type { Usuario as UsuarioPrisma } from '@prisma/client';
 import { Rol, Usuario } from '../../domain/entities/Usuario';
+import { DomainError } from '../../domain/errors/DomainError';
 import {
   CrearUsuarioData,
+  FiltrosListadoUsuarios,
   IUsuarioRepository,
+  ListadoUsuarios,
+  Paginacion,
 } from '../../application/ports/IUsuarioRepository';
 
 const aDominio = (fila: UsuarioPrisma): Usuario =>
@@ -60,5 +64,54 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
       },
     });
     return aDominio(fila);
+  }
+
+  async listar(
+    filtros: FiltrosListadoUsuarios,
+    paginacion: Paginacion,
+  ): Promise<ListadoUsuarios> {
+    const where: Prisma.UsuarioWhereInput = {};
+    if (filtros.rol) where.rol = filtros.rol;
+    if (filtros.activo !== undefined) where.activo = filtros.activo;
+
+    const skip = (paginacion.page - 1) * paginacion.limit;
+
+    // findMany + count en la misma transacción: evita que el total y la página
+    // se calculen sobre estados distintos si otro proceso inserta entre ambas.
+    const [filas, total] = await this.prisma.$transaction([
+      this.prisma.usuario.findMany({
+        where,
+        orderBy: { fechaRegistro: 'desc' },
+        skip,
+        take: paginacion.limit,
+      }),
+      this.prisma.usuario.count({ where }),
+    ]);
+
+    return {
+      items: filas.map(aDominio),
+      total,
+      page: paginacion.page,
+      limit: paginacion.limit,
+    };
+  }
+
+  async actualizarRol(id: string, rol: Rol): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    const fila = await this.prisma.usuario.update({ where: { id }, data: { rol } });
+    return aDominio(fila);
+  }
+
+  async actualizarActivo(id: string, activo: boolean): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    const fila = await this.prisma.usuario.update({ where: { id }, data: { activo } });
+    return aDominio(fila);
+  }
+
+  private async exigirExistencia(id: string): Promise<void> {
+    const existe = await this.prisma.usuario.findUnique({ where: { id }, select: { id: true } });
+    if (!existe) {
+      throw new DomainError('Usuario no encontrado.', 404);
+    }
   }
 }

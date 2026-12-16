@@ -1,3 +1,7 @@
+import { CambiarEstadoUsuarioUseCase } from '../application/use-cases/admin/CambiarEstadoUsuarioUseCase';
+import { CambiarRolUsuarioUseCase } from '../application/use-cases/admin/CambiarRolUsuarioUseCase';
+import { CrearUsuarioInternoUseCase } from '../application/use-cases/admin/CrearUsuarioInternoUseCase';
+import { ListarUsuariosUseCase } from '../application/use-cases/admin/ListarUsuariosUseCase';
 import { LoginUseCase } from '../application/use-cases/auth/LoginUseCase';
 import { LogoutUseCase } from '../application/use-cases/auth/LogoutUseCase';
 import { ObtenerPerfilUseCase } from '../application/use-cases/auth/ObtenerPerfilUseCase';
@@ -9,6 +13,7 @@ import { PrismaRefreshTokenRepository } from '../infrastructure/database/PrismaR
 import { PrismaUsuarioRepository } from '../infrastructure/database/PrismaUsuarioRepository';
 import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
+import { crearAdminController } from '../presentation/controllers/admin.controller';
 import { crearAuthController } from '../presentation/controllers/auth.controller';
 
 /**
@@ -31,4 +36,11 @@ export const authController = crearAuthController({
   refrescarToken: new RefrescarTokenUseCase(usuarioRepo, refreshRepo, tokenService),
   logout: new LogoutUseCase(refreshRepo, tokenService),
   obtenerPerfil: new ObtenerPerfilUseCase(usuarioRepo),
+});
+
+export const adminController = crearAdminController({
+  crearUsuario: new CrearUsuarioInternoUseCase(usuarioRepo, barrioRepo, hasher),
+  listarUsuarios: new ListarUsuariosUseCase(usuarioRepo),
+  cambiarRol: new CambiarRolUsuarioUseCase(usuarioRepo, refreshRepo),
+  cambiarEstado: new CambiarEstadoUsuarioUseCase(usuarioRepo, refreshRepo),
 });

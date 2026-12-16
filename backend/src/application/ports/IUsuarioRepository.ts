@@ -13,10 +13,30 @@ export interface CrearUsuarioData {
   fechaRegistro: Date;
 }
 
+export interface FiltrosListadoUsuarios {
+  rol?: Rol;
+  activo?: boolean;
+}
+
+export interface Paginacion {
+  page: number;
+  limit: number;
+}
+
+export interface ListadoUsuarios {
+  items: Usuario[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 /** Puerto de persistencia de usuarios. La infraestructura (Prisma) lo implementa. */
 export interface IUsuarioRepository {
   buscarPorCorreo(correo: string): Promise<Usuario | null>;
   buscarPorId(id: string): Promise<Usuario | null>;
   existePorCorreo(correo: string): Promise<boolean>;
   crear(data: CrearUsuarioData): Promise<Usuario>;
+  listar(filtros: FiltrosListadoUsuarios, paginacion: Paginacion): Promise<ListadoUsuarios>;
+  actualizarRol(id: string, rol: Rol): Promise<Usuario>;
+  actualizarActivo(id: string, activo: boolean): Promise<Usuario>;
 }

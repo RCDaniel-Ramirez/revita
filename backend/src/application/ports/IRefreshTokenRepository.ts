@@ -21,4 +21,6 @@ export interface IRefreshTokenRepository {
   crear(data: CrearRefreshTokenData): Promise<void>;
   buscarPorHash(tokenHash: string): Promise<RefreshTokenGuardado | null>;
   revocarPorHash(tokenHash: string): Promise<void>;
+  /** Revoca todas las sesiones de un usuario (RF06: desactivar o cambiar rol). */
+  revocarTodosDeUsuario(usuarioId: string): Promise<void>;
 }

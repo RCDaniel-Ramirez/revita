@@ -39,4 +39,11 @@ export class PrismaRefreshTokenRepository implements IRefreshTokenRepository {
       data: { revocado: true },
     });
   }
+
+  async revocarTodosDeUsuario(usuarioId: string): Promise<void> {
+    await this.prisma.refreshToken.updateMany({
+      where: { usuarioId, revocado: false },
+      data: { revocado: true },
+    });
+  }
 }

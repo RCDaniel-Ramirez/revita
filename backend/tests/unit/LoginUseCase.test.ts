@@ -28,11 +28,19 @@ const crearDependencias = (usuario: Usuario | null) => {
     buscarPorId: vi.fn(async () => usuario),
     existePorCorreo: vi.fn(async () => usuario !== null),
     crear: vi.fn(),
+    listar: vi.fn(async () => ({ items: [], total: 0, page: 1, limit: 20 })),
+    actualizarRol: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivo: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
   };
   const refreshRepo: IRefreshTokenRepository = {
     crear: vi.fn(async () => undefined),
     buscarPorHash: vi.fn(async () => null),
     revocarPorHash: vi.fn(async () => undefined),
+    revocarTodosDeUsuario: vi.fn(async () => undefined),
   };
   const hasher: IHasher = {
     hash: vi.fn(async () => 'nuevo-hash'),

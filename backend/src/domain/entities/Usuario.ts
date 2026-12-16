@@ -3,6 +3,9 @@ import { DomainError } from '../errors/DomainError';
 /** Roles del sistema. Coincide con el enum RolUsuario de Prisma por contrato, sin depender de él. */
 export type Rol = 'CIUDADANO' | 'GESTOR' | 'ADMIN';
 
+/** Roles que un administrador puede asignar al crear una cuenta interna (RF05). */
+export type RolInterno = 'GESTOR' | 'ADMIN';
+
 export interface UsuarioProps {
   id: string;
   nombre: string;
@@ -29,6 +32,18 @@ export interface DatosNuevoCiudadano {
   fechaRegistro?: Date;
 }
 
+/** Datos para que un administrador cree un gestor o administrador (RF05). */
+export interface DatosNuevoUsuarioInterno {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  passwordHash: string;
+  rol: RolInterno;
+  barrioId?: number | null;
+  fechaRegistro?: Date;
+}
+
 /** Proyección sin datos sensibles (nunca expone passwordHash). */
 export interface UsuarioPublico {
   id: string;
@@ -52,6 +67,7 @@ export const normalizarCorreo = (correo: string): string => correo.trim().toLowe
  * Invariantes que protege:
  *  - El registro público SIEMPRE crea rol CIUDADANO (RF01): no hay forma de
  *    pedir otro rol a través de `crearCiudadano`.
+ *  - Solo `crearInterno` permite GESTOR/ADMIN, y nunca CIUDADANO (RF05).
  *  - El saldo de puntos nunca es negativo (RF16, RNF10).
  *  - La aceptación de tratamiento de datos es obligatoria (RNF12).
  */
@@ -84,10 +100,13 @@ export class Usuario {
     this.fechaRegistro = props.fechaRegistro;
   }
 
-  static crearCiudadano(datos: DatosNuevoCiudadano): Usuario {
-    const correo = normalizarCorreo(datos.correo);
+  private static validarDatosBasicos(datos: {
+    nombre: string;
+    correo: string;
+    passwordHash: string;
+  }): { nombre: string; correo: string } {
     const nombre = datos.nombre.trim();
-    const telefono = datos.telefono.trim();
+    const correo = normalizarCorreo(datos.correo);
 
     if (nombre.length < 2) {
       throw new DomainError('El nombre debe tener al menos 2 caracteres.', 400);
@@ -98,6 +117,12 @@ export class Usuario {
     if (!datos.passwordHash) {
       throw new DomainError('La contraseña es obligatoria.', 400);
     }
+    return { nombre, correo };
+  }
+
+  static crearCiudadano(datos: DatosNuevoCiudadano): Usuario {
+    const { nombre, correo } = Usuario.validarDatosBasicos(datos);
+
     if (!Number.isInteger(datos.barrioId) || datos.barrioId <= 0) {
       throw new DomainError('Debe indicar un barrio válido.', 400);
     }
@@ -108,10 +133,50 @@ export class Usuario {
       id: datos.id,
       nombre,
       correo,
-      telefono,
+      telefono: datos.telefono.trim(),
       passwordHash: datos.passwordHash,
       rol: 'CIUDADANO',
       barrioId: datos.barrioId,
+      saldoPuntos: 0,
+      activo: true,
+      aceptaDatos: true,
+      fechaAceptacionDatos: ahora,
+      fechaRegistro: ahora,
+    });
+  }
+
+  /**
+   * Alta de cuenta interna por un administrador (RF05).
+   *
+   * Por qué no acepta CIUDADANO: el ciudadano solo nace del registro público,
+   * que fija el rol en el servidor. Así una cuenta interna no puede "degradarse"
+   * por error a un rol con menos privilegios del esperado.
+   *
+   * Nota sobre `aceptaDatos`: la tabla exige el consentimiento (CHECK = TRUE).
+   * En cuentas internas la aceptación la asume el administrador que las crea;
+   * no hay un titular ciudadano al que pedirle el consentimiento en ese flujo.
+   */
+  static crearInterno(datos: DatosNuevoUsuarioInterno): Usuario {
+    const { nombre, correo } = Usuario.validarDatosBasicos(datos);
+
+    if (datos.rol !== 'GESTOR' && datos.rol !== 'ADMIN') {
+      throw new DomainError('El rol de una cuenta interna debe ser GESTOR o ADMIN.', 400);
+    }
+
+    if (datos.barrioId != null && (!Number.isInteger(datos.barrioId) || datos.barrioId <= 0)) {
+      throw new DomainError('El barrio indicado no es válido.', 400);
+    }
+
+    const ahora = datos.fechaRegistro ?? new Date();
+
+    return new Usuario({
+      id: datos.id,
+      nombre,
+      correo,
+      telefono: datos.telefono.trim(),
+      passwordHash: datos.passwordHash,
+      rol: datos.rol,
+      barrioId: datos.barrioId ?? null,
       saldoPuntos: 0,
       activo: true,
       aceptaDatos: true,
