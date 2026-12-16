@@ -27,28 +27,38 @@ Detalle completo en `docs/00-Requisitos.txt`, `docs/01-Stack-Tecnologico.txt` y 
 ## Requisitos previos
 
 - Node.js 20 LTS
-- PostgreSQL 16
+- Docker Desktop (recomendado) **o** PostgreSQL 16 local
 - (Opcional) Android Studio / EAS para compilar el APK
 
-## Puesta en marcha (backend)
+## Puesta en marcha
+
+### 1. Base de datos (Docker)
+
+```bash
+docker compose up -d          # PostgreSQL 16 + esquema + seed la primera vez
+docker compose logs -f postgres
+```
+
+El contenedor monta `database/` en `/docker-entrypoint-initdb.d`, así que en el primer arranque ejecuta `01_schema.sql` y `02_seed.sql` automáticamente. Para reinicializar desde cero: `docker compose down -v && docker compose up -d`.
+
+### 2. Backend
 
 ```bash
 cd backend
-cp .env.example .env        # ajustar DATABASE_URL y secretos JWT
+cp .env.example .env        # ajustar DATABASE_URL y generar secretos JWT
 npm install
 npm run prisma:generate
-npm run prisma:migrate      # o ejecutar database/01_schema.sql manualmente
 npm run dev
 ```
 
+No se usa `prisma migrate`: el esquema se define en `database/01_schema.sql` (ver abajo).
 API disponible en `http://localhost:3000/api/v1` (comprobar con `GET /health`).
 
-## Base de datos
+## Esquema: fuente de verdad
 
-```bash
-psql "$DATABASE_URL" -f database/01_schema.sql
-psql "$DATABASE_URL" -f database/02_seed.sql
-```
+`database/01_schema.sql` es la fuente de verdad (es requisito de entrega e incluye la vista `v_tablero_publico`, que Prisma no modela). `backend/prisma/schema.prisma` describe las mismas tablas para el cliente tipado y mapea los nombres físicos con `@@map` / `@map` (por ejemplo, el enum `rol_usuario`).
+
+Regla al cambiar el modelo: editar **primero** el SQL, aplicar el cambio, y actualizar `schema.prisma` + `npm run prisma:generate`.
 
 Usuario administrador inicial de desarrollo: `admin@reciclaje.local` / `Admin123*` (cambiar antes de desplegar).
 

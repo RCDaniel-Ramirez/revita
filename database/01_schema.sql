@@ -87,7 +87,7 @@ CREATE TABLE movimientos_puntos (
     ciudadano_id UUID NOT NULL REFERENCES usuarios(id),
     tipo tipo_movimiento NOT NULL,
     puntos INT NOT NULL CHECK (puntos > 0),
-    recoleccion_id UUID REFERENCES recolecciones(id),
+    recoleccion_id UUID UNIQUE REFERENCES recolecciones(id),
     recompensa_id INT REFERENCES recompensas(id),
     fecha TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_origen_movimiento CHECK (

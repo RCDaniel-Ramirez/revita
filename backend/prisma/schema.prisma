@@ -11,17 +11,23 @@ enum RolUsuario {
   CIUDADANO
   GESTOR
   ADMIN
+
+  @@map("rol_usuario")
 }
 
 enum EstadoReporte {
   PENDIENTE
   RECOGIDO
   CANCELADO
+
+  @@map("estado_reporte")
 }
 
 enum TipoMovimiento {
   GANADO
   CANJEADO
+
+  @@map("tipo_movimiento")
 }
 
 model Barrio {
