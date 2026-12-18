@@ -7,14 +7,20 @@ import { LogoutUseCase } from '../application/use-cases/auth/LogoutUseCase';
 import { ObtenerPerfilUseCase } from '../application/use-cases/auth/ObtenerPerfilUseCase';
 import { RefrescarTokenUseCase } from '../application/use-cases/auth/RefrescarTokenUseCase';
 import { RegistrarCiudadanoUseCase } from '../application/use-cases/auth/RegistrarCiudadanoUseCase';
+import { CancelarReporteUseCase } from '../application/use-cases/reportes/CancelarReporteUseCase';
+import { CrearReporteUseCase } from '../application/use-cases/reportes/CrearReporteUseCase';
+import { ListarMisReportesUseCase } from '../application/use-cases/reportes/ListarMisReportesUseCase';
 import { prisma } from '../infrastructure/database/prismaClient';
 import { PrismaBarrioRepository } from '../infrastructure/database/PrismaBarrioRepository';
+import { PrismaMaterialRepository } from '../infrastructure/database/PrismaMaterialRepository';
 import { PrismaRefreshTokenRepository } from '../infrastructure/database/PrismaRefreshTokenRepository';
+import { PrismaReporteRepository } from '../infrastructure/database/PrismaReporteRepository';
 import { PrismaUsuarioRepository } from '../infrastructure/database/PrismaUsuarioRepository';
 import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
 import { crearAdminController } from '../presentation/controllers/admin.controller';
 import { crearAuthController } from '../presentation/controllers/auth.controller';
+import { crearReporteController } from '../presentation/controllers/reporte.controller';
 
 /**
  * Composition Root.
@@ -26,7 +32,9 @@ import { crearAuthController } from '../presentation/controllers/auth.controller
 
 const usuarioRepo = new PrismaUsuarioRepository(prisma);
 const barrioRepo = new PrismaBarrioRepository(prisma);
+const materialRepo = new PrismaMaterialRepository(prisma);
 const refreshRepo = new PrismaRefreshTokenRepository(prisma);
+const reporteRepo = new PrismaReporteRepository(prisma);
 const hasher = new BcryptHasher();
 const tokenService = new JwtTokenService();
 
@@ -43,4 +51,10 @@ export const adminController = crearAdminController({
   listarUsuarios: new ListarUsuariosUseCase(usuarioRepo),
   cambiarRol: new CambiarRolUsuarioUseCase(usuarioRepo, refreshRepo),
   cambiarEstado: new CambiarEstadoUsuarioUseCase(usuarioRepo, refreshRepo),
+});
+
+export const reporteController = crearReporteController({
+  crearReporte: new CrearReporteUseCase(usuarioRepo, materialRepo, reporteRepo),
+  listarMisReportes: new ListarMisReportesUseCase(reporteRepo),
+  cancelarReporte: new CancelarReporteUseCase(reporteRepo),
 });

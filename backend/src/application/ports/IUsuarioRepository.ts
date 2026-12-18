@@ -1,4 +1,7 @@
 import { Rol, Usuario } from '../../domain/entities/Usuario';
+import { Paginacion } from './paginacion';
+
+export type { Paginacion } from './paginacion';
 
 export interface CrearUsuarioData {
   id: string;
@@ -16,11 +19,6 @@ export interface CrearUsuarioData {
 export interface FiltrosListadoUsuarios {
   rol?: Rol;
   activo?: boolean;
-}
-
-export interface Paginacion {
-  page: number;
-  limit: number;
 }
 
 export interface ListadoUsuarios {
