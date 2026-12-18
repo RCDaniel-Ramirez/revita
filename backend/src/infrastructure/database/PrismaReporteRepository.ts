@@ -3,9 +3,12 @@ import type { Reporte as ReportePrisma } from '@prisma/client';
 import { EstadoReporte, Reporte } from '../../domain/entities/Reporte';
 import {
   CrearReporteData,
+  FiltrosPendientes,
   FiltrosReportes,
   IReporteRepository,
+  ListadoPendientes,
   ListadoReportes,
+  ReportePendiente,
 } from '../../application/ports/IReporteRepository';
 import { Paginacion } from '../../application/ports/paginacion';
 
@@ -69,6 +72,48 @@ export class PrismaReporteRepository implements IReporteRepository {
     ]);
 
     return { items: filas.map(aDominio), total };
+  }
+
+  async listarPendientes(
+    filtros: FiltrosPendientes,
+    paginacion: Paginacion,
+  ): Promise<ListadoPendientes> {
+    const where: Prisma.ReporteWhereInput = { estado: 'PENDIENTE' };
+    if (filtros.barrioId) where.barrioId = filtros.barrioId;
+    if (filtros.materialId) where.materialId = filtros.materialId;
+
+    const skip = (paginacion.page - 1) * paginacion.limit;
+
+    const [filas, total] = await this.prisma.$transaction([
+      this.prisma.reporte.findMany({
+        where,
+        // El más antiguo primero: es el que lleva más tiempo esperando (RF11).
+        orderBy: { fechaCreacion: 'asc' },
+        skip,
+        take: paginacion.limit,
+        include: {
+          material: { select: { nombre: true } },
+          barrio: { select: { nombre: true } },
+        },
+      }),
+      this.prisma.reporte.count({ where }),
+    ]);
+
+    const items: ReportePendiente[] = filas.map((fila) => ({
+      id: fila.id,
+      ciudadanoId: fila.ciudadanoId,
+      materialId: fila.materialId,
+      materialNombre: fila.material.nombre,
+      barrioId: fila.barrioId,
+      barrioNombre: fila.barrio.nombre,
+      descripcion: fila.descripcion,
+      fotoUrl: fila.fotoUrl,
+      latitud: fila.latitud === null ? null : Number(fila.latitud),
+      longitud: fila.longitud === null ? null : Number(fila.longitud),
+      fechaCreacion: fila.fechaCreacion,
+    }));
+
+    return { items, total };
   }
 
   async cancelar(id: string): Promise<Reporte | null> {

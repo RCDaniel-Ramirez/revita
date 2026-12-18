@@ -27,6 +27,7 @@ const crearDependencias = (reporte: Reporte | null) => {
     crear: vi.fn(),
     buscarPorId: vi.fn(async () => reporte),
     listarPorCiudadano: vi.fn(async () => ({ items: [], total: 0 })),
+    listarPendientes: vi.fn(async () => ({ items: [], total: 0 })),
     cancelar: vi.fn(async () => crearReporte({ estado: 'CANCELADO' as EstadoReporte })),
   };
   return { reporteRepo, useCase: new CancelarReporteUseCase(reporteRepo) };

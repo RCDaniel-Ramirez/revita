@@ -78,6 +78,7 @@ const crearDependencias = (
     ),
     buscarPorId: vi.fn(async () => null),
     listarPorCiudadano: vi.fn(async () => ({ items: [], total: 0 })),
+    listarPendientes: vi.fn(async () => ({ items: [], total: 0 })),
     cancelar: vi.fn(async () => null),
   };
 

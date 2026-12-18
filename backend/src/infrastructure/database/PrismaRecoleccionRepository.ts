@@ -46,6 +46,13 @@ export class PrismaRecoleccionRepository implements IRecoleccionRepository {
 
       const puntosGenerados = Math.round(input.pesoKg * material.puntosPorKilo);
 
+      // movimientos_puntos exige puntos > 0: si el peso es tan bajo que redondea
+      // a cero, se rechaza en vez de dejar un movimiento vacío o un saldo sin
+      // respaldo en el ledger (RNF10).
+      if (puntosGenerados <= 0) {
+        throw new DomainError('El peso es demasiado bajo para generar puntos.', 400);
+      }
+
       const recoleccion = await tx.recoleccion.create({
         data: {
           reporteId: input.reporteId,
