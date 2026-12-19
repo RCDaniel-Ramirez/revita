@@ -18,6 +18,16 @@ import { ActualizarRecompensaUseCase } from '../application/use-cases/recompensa
 import { CambiarEstadoRecompensaUseCase } from '../application/use-cases/recompensas/CambiarEstadoRecompensaUseCase';
 import { CrearRecompensaUseCase } from '../application/use-cases/recompensas/CrearRecompensaUseCase';
 import { ListarRecompensasUseCase } from '../application/use-cases/recompensas/ListarRecompensasUseCase';
+import { ActualizarBarrioUseCase } from '../application/use-cases/catalogos/ActualizarBarrioUseCase';
+import { ActualizarMaterialUseCase } from '../application/use-cases/catalogos/ActualizarMaterialUseCase';
+import { CambiarEstadoBarrioUseCase } from '../application/use-cases/catalogos/CambiarEstadoBarrioUseCase';
+import { CambiarEstadoMaterialUseCase } from '../application/use-cases/catalogos/CambiarEstadoMaterialUseCase';
+import { CrearBarrioUseCase } from '../application/use-cases/catalogos/CrearBarrioUseCase';
+import { CrearMaterialUseCase } from '../application/use-cases/catalogos/CrearMaterialUseCase';
+import { ListarBarriosActivosUseCase } from '../application/use-cases/catalogos/ListarBarriosActivosUseCase';
+import { ListarBarriosUseCase } from '../application/use-cases/catalogos/ListarBarriosUseCase';
+import { ListarMaterialesActivosUseCase } from '../application/use-cases/catalogos/ListarMaterialesActivosUseCase';
+import { ListarMaterialesUseCase } from '../application/use-cases/catalogos/ListarMaterialesUseCase';
 import { ObtenerTableroPublicoUseCase } from '../application/use-cases/tablero/ObtenerTableroPublicoUseCase';
 import { prisma } from '../infrastructure/database/prismaClient';
 import { PrismaBarrioRepository } from '../infrastructure/database/PrismaBarrioRepository';
@@ -33,6 +43,7 @@ import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
 import { crearAdminController } from '../presentation/controllers/admin.controller';
 import { crearAuthController } from '../presentation/controllers/auth.controller';
+import { crearCatalogoController } from '../presentation/controllers/catalogo.controller';
 import { crearPuntosController } from '../presentation/controllers/puntos.controller';
 import { crearRecoleccionController } from '../presentation/controllers/recoleccion.controller';
 import { crearRecompensaController } from '../presentation/controllers/recompensa.controller';
@@ -99,4 +110,17 @@ export const recompensaController = crearRecompensaController({
 
 export const tableroController = crearTableroController({
   obtenerTableroPublico: new ObtenerTableroPublicoUseCase(tableroRepo),
+});
+
+export const catalogoController = crearCatalogoController({
+  listarBarriosActivos: new ListarBarriosActivosUseCase(barrioRepo),
+  listarBarrios: new ListarBarriosUseCase(barrioRepo),
+  crearBarrio: new CrearBarrioUseCase(barrioRepo),
+  actualizarBarrio: new ActualizarBarrioUseCase(barrioRepo),
+  cambiarEstadoBarrio: new CambiarEstadoBarrioUseCase(barrioRepo),
+  listarMaterialesActivos: new ListarMaterialesActivosUseCase(materialRepo),
+  listarMateriales: new ListarMaterialesUseCase(materialRepo),
+  crearMaterial: new CrearMaterialUseCase(materialRepo),
+  actualizarMaterial: new ActualizarMaterialUseCase(materialRepo),
+  cambiarEstadoMaterial: new CambiarEstadoMaterialUseCase(materialRepo),
 });
