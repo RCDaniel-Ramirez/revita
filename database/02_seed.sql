@@ -33,7 +33,7 @@ INSERT INTO recompensas (nombre, descripcion, costo_puntos) VALUES
     ('Bono de mercado', 'Bono de descuento en comercios aliados', 500),
     ('Recarga telefónica', 'Recarga de 10.000 COP', 300),
     ('Kit de reciclaje', 'Bolsas reutilizables y guantes', 200)
-ON CONFLICT DO NOTHING;
+ON CONFLICT (nombre) DO NOTHING;
 
 -- 4. Administrador inicial (RF05)
 -- Credenciales de desarrollo: admin@reciclaje.local / Admin123*

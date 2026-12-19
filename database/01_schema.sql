@@ -27,7 +27,7 @@ CREATE TABLE materiales (
 
 CREATE TABLE recompensas (
     id SERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
+    nombre VARCHAR(120) NOT NULL UNIQUE,
     descripcion TEXT,
     costo_puntos INT NOT NULL CHECK (costo_puntos > 0),
     activo BOOLEAN NOT NULL DEFAULT TRUE

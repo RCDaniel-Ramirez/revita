@@ -52,7 +52,7 @@ model Material {
 
 model Recompensa {
   id          Int                @id @default(autoincrement())
-  nombre      String             @db.VarChar(120)
+  nombre      String             @unique @db.VarChar(120)
   descripcion String?
   costoPuntos Int                @map("costo_puntos")
   activo      Boolean            @default(true)
