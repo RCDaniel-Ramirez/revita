@@ -6,6 +6,7 @@ import {
   recoleccionController,
   recompensaController,
   reporteController,
+  tableroController,
 } from '../../main/container';
 import { crearAdminRouter } from './admin.routes';
 import { crearAuthRouter } from './auth.routes';
@@ -13,6 +14,7 @@ import { crearPuntosRouter } from './puntos.routes';
 import { crearRecoleccionRouter } from './recoleccion.routes';
 import { crearRecompensaRouter } from './recompensa.routes';
 import { crearReporteRouter } from './reporte.routes';
+import { crearTableroRouter } from './tablero.routes';
 
 export const v1Router = Router();
 
@@ -39,8 +41,5 @@ v1Router.use('/puntos', crearPuntosRouter(puntosController));
 // Catálogo de recompensas activas (RF16)
 v1Router.use('/recompensas', crearRecompensaRouter(recompensaController));
 
-/*
- * TODO: montar aquí el router del tablero público (RF18):
- *
- *   v1Router.use('/tablero', tableroRouter);
- */
+// Tablero público de kilos reciclados (RF18), sin autenticación
+v1Router.use('/tablero', crearTableroRouter(tableroController));

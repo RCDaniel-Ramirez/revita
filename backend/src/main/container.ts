@@ -18,6 +18,7 @@ import { ActualizarRecompensaUseCase } from '../application/use-cases/recompensa
 import { CambiarEstadoRecompensaUseCase } from '../application/use-cases/recompensas/CambiarEstadoRecompensaUseCase';
 import { CrearRecompensaUseCase } from '../application/use-cases/recompensas/CrearRecompensaUseCase';
 import { ListarRecompensasUseCase } from '../application/use-cases/recompensas/ListarRecompensasUseCase';
+import { ObtenerTableroPublicoUseCase } from '../application/use-cases/tablero/ObtenerTableroPublicoUseCase';
 import { prisma } from '../infrastructure/database/prismaClient';
 import { PrismaBarrioRepository } from '../infrastructure/database/PrismaBarrioRepository';
 import { PrismaMaterialRepository } from '../infrastructure/database/PrismaMaterialRepository';
@@ -26,6 +27,7 @@ import { PrismaRecoleccionRepository } from '../infrastructure/database/PrismaRe
 import { PrismaRecompensaRepository } from '../infrastructure/database/PrismaRecompensaRepository';
 import { PrismaRefreshTokenRepository } from '../infrastructure/database/PrismaRefreshTokenRepository';
 import { PrismaReporteRepository } from '../infrastructure/database/PrismaReporteRepository';
+import { PrismaTableroRepository } from '../infrastructure/database/PrismaTableroRepository';
 import { PrismaUsuarioRepository } from '../infrastructure/database/PrismaUsuarioRepository';
 import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
@@ -35,6 +37,7 @@ import { crearPuntosController } from '../presentation/controllers/puntos.contro
 import { crearRecoleccionController } from '../presentation/controllers/recoleccion.controller';
 import { crearRecompensaController } from '../presentation/controllers/recompensa.controller';
 import { crearReporteController } from '../presentation/controllers/reporte.controller';
+import { crearTableroController } from '../presentation/controllers/tablero.controller';
 
 /**
  * Composition Root.
@@ -52,6 +55,7 @@ const reporteRepo = new PrismaReporteRepository(prisma);
 const recoleccionRepo = new PrismaRecoleccionRepository(prisma);
 const recompensaRepo = new PrismaRecompensaRepository(prisma);
 const puntosRepo = new PrismaPuntosRepository(prisma);
+const tableroRepo = new PrismaTableroRepository(prisma);
 const hasher = new BcryptHasher();
 const tokenService = new JwtTokenService();
 
@@ -91,4 +95,8 @@ export const recompensaController = crearRecompensaController({
   crearRecompensa: new CrearRecompensaUseCase(recompensaRepo),
   actualizarRecompensa: new ActualizarRecompensaUseCase(recompensaRepo),
   cambiarEstadoRecompensa: new CambiarEstadoRecompensaUseCase(recompensaRepo),
+});
+
+export const tableroController = crearTableroController({
+  obtenerTableroPublico: new ObtenerTableroPublicoUseCase(tableroRepo),
 });
