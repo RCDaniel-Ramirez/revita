@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { ReporteController } from '../controllers/reporte.controller';
 import { authenticateJWT, authorizeRoles } from '../middlewares/auth.middleware';
-import { uploadMemory, validateAndSaveImage } from '../middlewares/upload.middleware';
+import { uploadMemory } from '../middlewares/upload.middleware';
 import { asyncHandler } from '../utils/asyncHandler';
 
 /**
@@ -13,11 +13,11 @@ export const crearReporteRouter = (controller: ReporteController): Router => {
 
   router.use(authenticateJWT, authorizeRoles('CIUDADANO', 'ADMIN'));
 
-  // La imagen se valida y re-codifica antes de llegar al controlador (RNF14).
+  // Multer deja la foto en memoria; el controlador valida el formulario, guarda
+  // la imagen re-codificada y elimina el archivo si el reporte no se crea (RNF14).
   router.post(
     '/',
     uploadMemory,
-    asyncHandler(validateAndSaveImage),
     asyncHandler(controller.crear),
   ); // RF08, RF09
 

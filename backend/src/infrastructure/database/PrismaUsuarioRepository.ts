@@ -3,6 +3,7 @@ import type { Usuario as UsuarioPrisma } from '@prisma/client';
 import { Rol, Usuario } from '../../domain/entities/Usuario';
 import { DomainError } from '../../domain/errors/DomainError';
 import {
+  ActualizarPerfilData,
   CrearUsuarioData,
   FiltrosListadoUsuarios,
   IUsuarioRepository,
@@ -99,6 +100,22 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
   async actualizarRol(id: string, rol: Rol): Promise<Usuario> {
     await this.exigirExistencia(id);
     const fila = await this.prisma.usuario.update({ where: { id }, data: { rol } });
+    return aDominio(fila);
+  }
+
+  async actualizarPerfil(id: string, data: ActualizarPerfilData): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    const fila = await this.prisma.usuario.update({
+      where: { id },
+      data: {
+        ...(data.nombre === undefined ? {} : { nombre: data.nombre }),
+        ...(data.telefono === undefined ? {} : { telefono: data.telefono }),
+        ...(data.barrioId === undefined ? {} : { barrioId: data.barrioId }),
+        ...(data.passwordHash === undefined
+          ? {}
+          : { passwordHash: data.passwordHash }),
+      },
+    });
     return aDominio(fila);
   }
 

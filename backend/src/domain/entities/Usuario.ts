@@ -44,6 +44,14 @@ export interface DatosNuevoUsuarioInterno {
   fechaRegistro?: Date;
 }
 
+/** Campos que el propio usuario puede modificar (RF04). */
+export interface DatosActualizacionPerfil {
+  nombre?: string;
+  telefono?: string;
+  barrioId?: number;
+  passwordHash?: string;
+}
+
 /** Proyección sin datos sensibles (nunca expone passwordHash). */
 export interface UsuarioPublico {
   id: string;
@@ -100,17 +108,25 @@ export class Usuario {
     this.fechaRegistro = props.fechaRegistro;
   }
 
+  private static validarNombre(valor: string): string {
+    const nombre = valor.trim();
+    if (nombre.length < 2) {
+      throw new DomainError('El nombre debe tener al menos 2 caracteres.', 400);
+    }
+    if (nombre.length > 120) {
+      throw new DomainError('El nombre no puede superar 120 caracteres.', 400);
+    }
+    return nombre;
+  }
+
   private static validarDatosBasicos(datos: {
     nombre: string;
     correo: string;
     passwordHash: string;
   }): { nombre: string; correo: string } {
-    const nombre = datos.nombre.trim();
+    const nombre = Usuario.validarNombre(datos.nombre);
     const correo = normalizarCorreo(datos.correo);
 
-    if (nombre.length < 2) {
-      throw new DomainError('El nombre debe tener al menos 2 caracteres.', 400);
-    }
     if (!PATRON_CORREO.test(correo)) {
       throw new DomainError('El correo no tiene un formato válido.', 400);
     }
@@ -195,6 +211,49 @@ export class Usuario {
 
   estaActivo(): boolean {
     return this.activo;
+  }
+
+  /**
+   * RF04: actualización del perfil propio.
+   * El correo y el rol no forman parte de estos datos: son inmutables desde
+   * este flujo. Devuelve una nueva instancia (la entidad es inmutable).
+   */
+  actualizarPerfil(datos: DatosActualizacionPerfil): Usuario {
+    const nombre =
+      datos.nombre === undefined ? this.nombre : Usuario.validarNombre(datos.nombre);
+
+    const telefono =
+      datos.telefono === undefined ? this.telefono : datos.telefono.trim();
+    if (!telefono) {
+      throw new DomainError('El teléfono es obligatorio.', 400);
+    }
+
+    let barrioId = this.barrioId;
+    if (datos.barrioId !== undefined) {
+      if (!Number.isInteger(datos.barrioId) || datos.barrioId <= 0) {
+        throw new DomainError('Debe indicar un barrio válido.', 400);
+      }
+      barrioId = datos.barrioId;
+    }
+
+    if (datos.passwordHash !== undefined && !datos.passwordHash) {
+      throw new DomainError('La contraseña es obligatoria.', 400);
+    }
+
+    return new Usuario({
+      id: this.id,
+      nombre,
+      correo: this.correo,
+      telefono,
+      passwordHash: datos.passwordHash ?? this.passwordHash,
+      rol: this.rol,
+      barrioId,
+      saldoPuntos: this.saldoPuntos,
+      activo: this.activo,
+      aceptaDatos: this.aceptaDatos,
+      fechaAceptacionDatos: this.fechaAceptacionDatos,
+      fechaRegistro: this.fechaRegistro,
+    });
   }
 
   aPublico(): UsuarioPublico {

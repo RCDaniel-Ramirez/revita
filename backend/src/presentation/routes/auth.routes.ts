@@ -15,6 +15,7 @@ export const crearAuthRouter = (controller: AuthController): Router => {
   router.post('/refresh', asyncHandler(controller.refrescar)); // RNF04
   router.post('/logout', asyncHandler(controller.logout)); // RF02
   router.get('/me', authenticateJWT, asyncHandler(controller.perfil)); // RF04, RF07
+  router.patch('/me', authenticateJWT, asyncHandler(controller.actualizarPerfil)); // RF04
 
   return router;
 };

@@ -3,6 +3,7 @@ import { CambiarRolUsuarioUseCase } from '../application/use-cases/admin/Cambiar
 import { CrearUsuarioInternoUseCase } from '../application/use-cases/admin/CrearUsuarioInternoUseCase';
 import { ListarUsuariosUseCase } from '../application/use-cases/admin/ListarUsuariosUseCase';
 import { LoginUseCase } from '../application/use-cases/auth/LoginUseCase';
+import { ActualizarPerfilUseCase } from '../application/use-cases/auth/ActualizarPerfilUseCase';
 import { LogoutUseCase } from '../application/use-cases/auth/LogoutUseCase';
 import { ObtenerPerfilUseCase } from '../application/use-cases/auth/ObtenerPerfilUseCase';
 import { RefrescarTokenUseCase } from '../application/use-cases/auth/RefrescarTokenUseCase';
@@ -40,7 +41,8 @@ import { PrismaReporteRepository } from '../infrastructure/database/PrismaReport
 import { PrismaTableroRepository } from '../infrastructure/database/PrismaTableroRepository';
 import { PrismaUsuarioRepository } from '../infrastructure/database/PrismaUsuarioRepository';
 import { BcryptHasher } from '../infrastructure/security/BcryptHasher';
-import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
+import { tokenService } from '../infrastructure/security/tokenService';
+import { LocalImageStorage } from '../infrastructure/storage/LocalImageStorage';
 import { crearAdminController } from '../presentation/controllers/admin.controller';
 import { crearAuthController } from '../presentation/controllers/auth.controller';
 import { crearCatalogoController } from '../presentation/controllers/catalogo.controller';
@@ -68,7 +70,7 @@ const recompensaRepo = new PrismaRecompensaRepository(prisma);
 const puntosRepo = new PrismaPuntosRepository(prisma);
 const tableroRepo = new PrismaTableroRepository(prisma);
 const hasher = new BcryptHasher();
-const tokenService = new JwtTokenService();
+const imageStorage = new LocalImageStorage();
 
 export const authController = crearAuthController({
   registrarCiudadano: new RegistrarCiudadanoUseCase(usuarioRepo, barrioRepo, hasher),
@@ -76,6 +78,12 @@ export const authController = crearAuthController({
   refrescarToken: new RefrescarTokenUseCase(usuarioRepo, refreshRepo, tokenService),
   logout: new LogoutUseCase(refreshRepo, tokenService),
   obtenerPerfil: new ObtenerPerfilUseCase(usuarioRepo),
+  actualizarPerfil: new ActualizarPerfilUseCase(
+    usuarioRepo,
+    barrioRepo,
+    hasher,
+    refreshRepo,
+  ),
 });
 
 export const adminController = crearAdminController({
@@ -89,6 +97,7 @@ export const reporteController = crearReporteController({
   crearReporte: new CrearReporteUseCase(usuarioRepo, materialRepo, reporteRepo),
   listarMisReportes: new ListarMisReportesUseCase(reporteRepo),
   cancelarReporte: new CancelarReporteUseCase(reporteRepo),
+  imageStorage,
 });
 
 export const recoleccionController = crearRecoleccionController({

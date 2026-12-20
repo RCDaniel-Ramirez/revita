@@ -45,7 +45,46 @@ export const refreshSchema = z.strictObject({
 
 export const logoutSchema = refreshSchema;
 
+export const actualizarPerfilSchema = z
+  .strictObject({
+    nombre: z
+      .string()
+      .trim()
+      .min(2, 'El nombre debe tener al menos 2 caracteres.')
+      .max(120, 'El nombre no puede superar 120 caracteres.')
+      .optional(),
+    telefono: telefonoSchema.optional(),
+    barrioId: z.coerce
+      .number({ error: 'El barrio debe ser un identificador válido.' })
+      .int('El barrio debe ser un identificador válido.')
+      .positive('El barrio debe ser un identificador válido.')
+      .optional(),
+    passwordActual: z
+      .string()
+      .min(1, 'La contraseña actual es obligatoria.')
+      .max(72, 'La contraseña actual no es válida.')
+      .optional(),
+    passwordNueva: passwordNuevaSchema.optional(),
+  })
+  .refine(
+    (obj) => !(obj.passwordNueva !== undefined && obj.passwordActual === undefined),
+    'Debe indicar la contraseña actual para cambiarla.',
+  )
+  .refine(
+    (obj) => !(obj.passwordActual !== undefined && obj.passwordNueva === undefined),
+    'Debe indicar la nueva contraseña.',
+  )
+  .refine(
+    (obj) =>
+      obj.nombre !== undefined ||
+      obj.telefono !== undefined ||
+      obj.barrioId !== undefined ||
+      obj.passwordNueva !== undefined,
+    'Debe indicar al menos un campo para actualizar el perfil.',
+  );
+
 export type RegistroDto = z.infer<typeof registroSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RefreshDto = z.infer<typeof refreshSchema>;
 export type LogoutDto = z.infer<typeof logoutSchema>;
+export type ActualizarPerfilDto = z.infer<typeof actualizarPerfilSchema>;

@@ -51,6 +51,9 @@ const crearDependencias = (
     existePorCorreo: vi.fn(async () => false),
     crear: vi.fn(),
     listar: vi.fn(async () => ({ items: [], total: 0, page: 1, limit: 20 })),
+    actualizarPerfil: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
     actualizarRol: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),

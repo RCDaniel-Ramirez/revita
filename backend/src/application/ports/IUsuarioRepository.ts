@@ -16,6 +16,14 @@ export interface CrearUsuarioData {
   fechaRegistro: Date;
 }
 
+/** Cambios permitidos en el perfil propio (RF04). */
+export interface ActualizarPerfilData {
+  nombre?: string;
+  telefono?: string;
+  barrioId?: number;
+  passwordHash?: string;
+}
+
 export interface FiltrosListadoUsuarios {
   rol?: Rol;
   activo?: boolean;
@@ -35,6 +43,7 @@ export interface IUsuarioRepository {
   existePorCorreo(correo: string): Promise<boolean>;
   crear(data: CrearUsuarioData): Promise<Usuario>;
   listar(filtros: FiltrosListadoUsuarios, paginacion: Paginacion): Promise<ListadoUsuarios>;
+  actualizarPerfil(id: string, data: ActualizarPerfilData): Promise<Usuario>;
   actualizarRol(id: string, rol: Rol): Promise<Usuario>;
   actualizarActivo(id: string, activo: boolean): Promise<Usuario>;
 }

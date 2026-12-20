@@ -1,17 +1,20 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { DomainError } from '../../domain/errors/DomainError';
+import { ActualizarPerfilUseCase } from '../../application/use-cases/auth/ActualizarPerfilUseCase';
 import { LoginUseCase } from '../../application/use-cases/auth/LoginUseCase';
 import { LogoutUseCase } from '../../application/use-cases/auth/LogoutUseCase';
 import { ObtenerPerfilUseCase } from '../../application/use-cases/auth/ObtenerPerfilUseCase';
 import { RefrescarTokenUseCase } from '../../application/use-cases/auth/RefrescarTokenUseCase';
 import { RegistrarCiudadanoUseCase } from '../../application/use-cases/auth/RegistrarCiudadanoUseCase';
 import {
+  actualizarPerfilSchema,
   loginSchema,
   logoutSchema,
   refreshSchema,
   registroSchema,
 } from '../dtos/auth.schemas';
+import { actorIdOrThrow } from '../utils/request';
 
 export interface AuthControllerDeps {
   registrarCiudadano: RegistrarCiudadanoUseCase;
@@ -19,6 +22,7 @@ export interface AuthControllerDeps {
   refrescarToken: RefrescarTokenUseCase;
   logout: LogoutUseCase;
   obtenerPerfil: ObtenerPerfilUseCase;
+  actualizarPerfil: ActualizarPerfilUseCase;
 }
 
 /** Valida con Zod y convierte el primer error en DomainError 400 (RNF13). */
@@ -65,6 +69,15 @@ export const crearAuthController = (deps: AuthControllerDeps) => ({
       throw new DomainError('Token de acceso requerido.', 401);
     }
     const usuario = await deps.obtenerPerfil.execute({ usuarioId });
+    res.status(200).json({ usuario });
+  },
+
+  actualizarPerfil: async (req: Request, res: Response): Promise<void> => {
+    const dto = parseOrThrow(actualizarPerfilSchema, req.body);
+    const usuario = await deps.actualizarPerfil.execute({
+      usuarioId: actorIdOrThrow(req),
+      ...dto,
+    });
     res.status(200).json({ usuario });
   },
 });
