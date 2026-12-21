@@ -9,7 +9,7 @@ describe('LogoutUseCase (RF02)', () => {
       crear: vi.fn(async () => undefined),
       buscarPorHash: vi.fn(async () => null),
       revocarPorHash: vi.fn(async () => undefined),
-      revocarTodosDeUsuario: vi.fn(async () => undefined),
+      rotarAtomicamente: vi.fn(async () => true),
     };
     const tokenService: ITokenService = {
       firmarAccessToken: vi.fn(() => 'no-usado'),
@@ -34,7 +34,7 @@ describe('LogoutUseCase (RF02)', () => {
       crear: vi.fn(async () => undefined),
       buscarPorHash: vi.fn(async () => null),
       revocarPorHash: vi.fn(async () => undefined),
-      revocarTodosDeUsuario: vi.fn(async () => undefined),
+      rotarAtomicamente: vi.fn(async () => true),
     };
     const tokenService: ITokenService = {
       firmarAccessToken: vi.fn(() => 'no-usado'),

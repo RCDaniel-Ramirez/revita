@@ -6,6 +6,7 @@ import {
   puntosController,
   recoleccionController,
   recompensaController,
+  revalidarActorActivo,
   reporteController,
   tableroController,
 } from '../../main/container';
@@ -35,6 +36,7 @@ v1Router.use(
     admin: adminController,
     recompensas: recompensaController,
     catalogo: catalogoController,
+    revalidarActorActivo,
   }),
 );
 

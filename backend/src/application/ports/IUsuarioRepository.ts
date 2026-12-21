@@ -44,6 +44,14 @@ export interface IUsuarioRepository {
   crear(data: CrearUsuarioData): Promise<Usuario>;
   listar(filtros: FiltrosListadoUsuarios, paginacion: Paginacion): Promise<ListadoUsuarios>;
   actualizarPerfil(id: string, data: ActualizarPerfilData): Promise<Usuario>;
-  actualizarRol(id: string, rol: Rol): Promise<Usuario>;
+  /** Cambia el rol y revoca todas las sesiones en una sola transacción (RF06, H-05). */
+  actualizarRolYRevocarSesiones(id: string, rol: Rol): Promise<Usuario>;
+  /** Cambia el estado y revoca todas las sesiones en una sola transacción (RF06, H-05). */
+  actualizarActivoYRevocarSesiones(id: string, activo: boolean): Promise<Usuario>;
   actualizarActivo(id: string, activo: boolean): Promise<Usuario>;
+  /** Actualiza el perfil y revoca las sesiones en una sola transacción (RF04, H-05). */
+  actualizarPerfilYRevocarSesiones(
+    id: string,
+    data: ActualizarPerfilData,
+  ): Promise<Usuario>;
 }

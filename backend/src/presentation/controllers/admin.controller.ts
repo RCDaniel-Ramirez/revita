@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { CambiarEstadoUsuarioUseCase } from '../../application/use-cases/admin/CambiarEstadoUsuarioUseCase';
 import { CambiarRolUsuarioUseCase } from '../../application/use-cases/admin/CambiarRolUsuarioUseCase';
 import { CrearUsuarioInternoUseCase } from '../../application/use-cases/admin/CrearUsuarioInternoUseCase';
 import { ListarUsuariosUseCase } from '../../application/use-cases/admin/ListarUsuariosUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   cambiarEstadoSchema,
   cambiarRolSchema,
@@ -12,6 +10,8 @@ import {
   idParamSchema,
   listarUsuariosQuerySchema,
 } from '../dtos/admin.schemas';
+import { actorIdOrThrow } from '../utils/request';
+import { parseOrThrow } from '../utils/validation';
 
 export interface AdminControllerDeps {
   crearUsuario: CrearUsuarioInternoUseCase;
@@ -19,26 +19,6 @@ export interface AdminControllerDeps {
   cambiarRol: CambiarRolUsuarioUseCase;
   cambiarEstado: CambiarEstadoUsuarioUseCase;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
-
-/** Extrae el id del administrador autenticado (lo garantiza authenticateJWT). */
-const actorIdOrThrow = (req: Request): string => {
-  const id = req.user?.sub;
-  if (!id) {
-    throw new DomainError('Token de acceso requerido.', 401);
-  }
-  return id;
-};
 
 export const crearAdminController = (deps: AdminControllerDeps) => ({
   crearUsuario: async (req: Request, res: Response): Promise<void> => {

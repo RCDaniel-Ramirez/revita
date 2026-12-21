@@ -1,6 +1,5 @@
 import { UsuarioPublico } from '../../../domain/entities/Usuario';
 import { DomainError } from '../../../domain/errors/DomainError';
-import { IRefreshTokenRepository } from '../../ports/IRefreshTokenRepository';
 import { IUsuarioRepository } from '../../ports/IUsuarioRepository';
 
 export interface CambiarEstadoUsuarioInput {
@@ -12,14 +11,12 @@ export interface CambiarEstadoUsuarioInput {
 /**
  * RF06: activar o desactivar cuentas sin borrar su historial.
  *
- * Al desactivar se revocan todas las sesiones: si no, un usuario desactivado
- * podría seguir renovando su sesión con el refresh token hasta 7 días.
+ * Al desactivar se revocan todas las sesiones en la misma transacción (H-05):
+ * si no, un usuario desactivado podría seguir renovando su sesión con el
+ * refresh token hasta 7 días.
  */
 export class CambiarEstadoUsuarioUseCase {
-  constructor(
-    private readonly usuarioRepo: IUsuarioRepository,
-    private readonly refreshRepo: IRefreshTokenRepository,
-  ) {}
+  constructor(private readonly usuarioRepo: IUsuarioRepository) {}
 
   async execute(input: CambiarEstadoUsuarioInput): Promise<UsuarioPublico> {
     if (input.usuarioId === input.actorId && input.activo === false) {
@@ -35,11 +32,9 @@ export class CambiarEstadoUsuarioUseCase {
       return usuario.aPublico();
     }
 
-    const actualizado = await this.usuarioRepo.actualizarActivo(input.usuarioId, input.activo);
-
-    if (!input.activo) {
-      await this.refreshRepo.revocarTodosDeUsuario(input.usuarioId);
-    }
+    const actualizado = input.activo
+      ? await this.usuarioRepo.actualizarActivo(input.usuarioId, true)
+      : await this.usuarioRepo.actualizarActivoYRevocarSesiones(input.usuarioId, false);
 
     return actualizado.aPublico();
   }

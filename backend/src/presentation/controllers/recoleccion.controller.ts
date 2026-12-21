@@ -1,29 +1,17 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { ListarReportesPendientesUseCase } from '../../application/use-cases/recolecciones/ListarReportesPendientesUseCase';
 import { RegistrarRecoleccionUseCase } from '../../application/use-cases/recolecciones/RegistrarRecoleccionUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   listarPendientesQuerySchema,
   registrarRecoleccionSchema,
 } from '../dtos/recoleccion.schemas';
 import { actorIdOrThrow } from '../utils/request';
+import { parseOrThrow } from '../utils/validation';
 
 export interface RecoleccionControllerDeps {
   listarPendientes: ListarReportesPendientesUseCase;
   registrarRecoleccion: RegistrarRecoleccionUseCase;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 export const crearRecoleccionController = (deps: RecoleccionControllerDeps) => ({
   listarPendientes: async (req: Request, res: Response): Promise<void> => {

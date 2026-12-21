@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, RequestHandler } from 'express';
 import { AdminController } from '../controllers/admin.controller';
 import { CatalogoController } from '../controllers/catalogo.controller';
 import { RecompensaController } from '../controllers/recompensa.controller';
@@ -9,20 +9,29 @@ export interface AdminRouterDeps {
   admin: AdminController;
   recompensas: RecompensaController;
   catalogo: CatalogoController;
+  /**
+   * H-02: revalidación del actor en BD. Se inyecta desde el composition root
+   * para que la ruta no dependa directamente de Prisma.
+   */
+  revalidarActorActivo: RequestHandler;
 }
 
 /**
  * Rutas de administración (RF05, RF06, RF17, RF19). Todo el router exige rol
  * ADMIN: el guard se declara una sola vez y aplica a cualquier ruta futura (RF07).
+ * Además se revalida en BD que el administrador siga activo y con rol ADMIN
+ * (H-02), porque el access token es stateless y puede seguir vigente tras una
+ * degradación o desactivación.
  */
 export const crearAdminRouter = ({
   admin,
   recompensas,
   catalogo,
+  revalidarActorActivo,
 }: AdminRouterDeps): Router => {
   const router = Router();
 
-  router.use(authenticateJWT, authorizeRoles('ADMIN'));
+  router.use(authenticateJWT, authorizeRoles('ADMIN'), revalidarActorActivo);
 
   router.post('/usuarios', asyncHandler(admin.crearUsuario)); // RF05
   router.get('/usuarios', asyncHandler(admin.listarUsuarios)); // RF06

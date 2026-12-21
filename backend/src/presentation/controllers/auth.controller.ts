@@ -1,6 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
-import { DomainError } from '../../domain/errors/DomainError';
 import { ActualizarPerfilUseCase } from '../../application/use-cases/auth/ActualizarPerfilUseCase';
 import { LoginUseCase } from '../../application/use-cases/auth/LoginUseCase';
 import { LogoutUseCase } from '../../application/use-cases/auth/LogoutUseCase';
@@ -15,6 +13,7 @@ import {
   registroSchema,
 } from '../dtos/auth.schemas';
 import { actorIdOrThrow } from '../utils/request';
+import { parseOrThrow } from '../utils/validation';
 
 export interface AuthControllerDeps {
   registrarCiudadano: RegistrarCiudadanoUseCase;
@@ -24,18 +23,6 @@ export interface AuthControllerDeps {
   obtenerPerfil: ObtenerPerfilUseCase;
   actualizarPerfil: ActualizarPerfilUseCase;
 }
-
-/** Valida con Zod y convierte el primer error en DomainError 400 (RNF13). */
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 export const crearAuthController = (deps: AuthControllerDeps) => ({
   registrar: async (req: Request, res: Response): Promise<void> => {
@@ -63,12 +50,10 @@ export const crearAuthController = (deps: AuthControllerDeps) => ({
   },
 
   perfil: async (req: Request, res: Response): Promise<void> => {
-    // authenticateJWT garantiza req.user; si faltara, es un error de montaje de ruta.
-    const usuarioId = req.user?.sub;
-    if (!usuarioId) {
-      throw new DomainError('Token de acceso requerido.', 401);
-    }
-    const usuario = await deps.obtenerPerfil.execute({ usuarioId });
+    // authenticateJWT garantiza req.user; si faltara, actorIdOrThrow lanza 401.
+    const usuario = await deps.obtenerPerfil.execute({
+      usuarioId: actorIdOrThrow(req),
+    });
     res.status(200).json({ usuario });
   },
 

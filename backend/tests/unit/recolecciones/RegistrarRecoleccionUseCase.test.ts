@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   IRecoleccionRepository,
   RegistrarRecoleccionInput,
-  RegistrarRecoleccionUseCase,
-} from '../../../src/application/use-cases/recolecciones/RegistrarRecoleccionUseCase';
+} from '../../../src/application/ports/IRecoleccionRepository';
+import { RegistrarRecoleccionUseCase } from '../../../src/application/use-cases/recolecciones/RegistrarRecoleccionUseCase';
 import { IUsuarioRepository } from '../../../src/application/ports/IUsuarioRepository';
 import { Usuario, UsuarioProps } from '../../../src/domain/entities/Usuario';
 
@@ -38,10 +38,16 @@ const crearDependencias = (gestor: Usuario | null = crearGestor()) => {
     actualizarPerfil: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
-    actualizarRol: vi.fn(async () => {
+    actualizarRolYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivoYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
     actualizarActivo: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarPerfilYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
   };

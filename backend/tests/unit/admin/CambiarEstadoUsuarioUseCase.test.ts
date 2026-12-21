@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IRefreshTokenRepository } from '../../../src/application/ports/IRefreshTokenRepository';
 import { IUsuarioRepository } from '../../../src/application/ports/IUsuarioRepository';
 import { CambiarEstadoUsuarioUseCase } from '../../../src/application/use-cases/admin/CambiarEstadoUsuarioUseCase';
-import { Rol, Usuario, UsuarioProps } from '../../../src/domain/entities/Usuario';
+import { Usuario, UsuarioProps } from '../../../src/domain/entities/Usuario';
 
 const base: UsuarioProps = {
   id: '55555555-5555-4555-8555-555555555555',
@@ -32,22 +31,26 @@ const crearDependencias = (usuario: Usuario | null) => {
     actualizarPerfil: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
-    actualizarRol: vi.fn(async (_id: string, rol: Rol) => crearUsuario({ rol })),
-    actualizarActivo: vi.fn(async (_id: string, activo: boolean) => crearUsuario({ activo })),
+    actualizarRolYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivoYRevocarSesiones: vi.fn(async (_id: string, activo: boolean) =>
+      crearUsuario({ activo }),
+    ),
+    actualizarActivo: vi.fn(async (_id: string, activo: boolean) =>
+      crearUsuario({ activo }),
+    ),
+    actualizarPerfilYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
   };
-  const refreshRepo: IRefreshTokenRepository = {
-    crear: vi.fn(async () => undefined),
-    buscarPorHash: vi.fn(async () => null),
-    revocarPorHash: vi.fn(async () => undefined),
-    revocarTodosDeUsuario: vi.fn(async () => undefined),
-  };
-  const useCase = new CambiarEstadoUsuarioUseCase(usuarioRepo, refreshRepo);
-  return { usuarioRepo, refreshRepo, useCase };
+  const useCase = new CambiarEstadoUsuarioUseCase(usuarioRepo);
+  return { usuarioRepo, useCase };
 };
 
-describe('CambiarEstadoUsuarioUseCase (RF06)', () => {
-  it('desactiva la cuenta y revoca todas sus sesiones', async () => {
-    const { usuarioRepo, refreshRepo, useCase } = crearDependencias(crearUsuario());
+describe('CambiarEstadoUsuarioUseCase (RF06, H-05)', () => {
+  it('desactiva la cuenta y revoca todas sus sesiones en una transacción', async () => {
+    const { usuarioRepo, useCase } = crearDependencias(crearUsuario());
 
     const resultado = await useCase.execute({
       usuarioId: base.id,
@@ -56,12 +59,12 @@ describe('CambiarEstadoUsuarioUseCase (RF06)', () => {
     });
 
     expect(resultado.activo).toBe(false);
-    expect(usuarioRepo.actualizarActivo).toHaveBeenCalledWith(base.id, false);
-    expect(refreshRepo.revocarTodosDeUsuario).toHaveBeenCalledWith(base.id);
+    expect(usuarioRepo.actualizarActivoYRevocarSesiones).toHaveBeenCalledWith(base.id, false);
+    expect(usuarioRepo.actualizarActivo).not.toHaveBeenCalled();
   });
 
   it('reactiva la cuenta sin revocar sesiones', async () => {
-    const { usuarioRepo, refreshRepo, useCase } = crearDependencias(
+    const { usuarioRepo, useCase } = crearDependencias(
       crearUsuario({ activo: false }),
     );
 
@@ -73,17 +76,17 @@ describe('CambiarEstadoUsuarioUseCase (RF06)', () => {
 
     expect(resultado.activo).toBe(true);
     expect(usuarioRepo.actualizarActivo).toHaveBeenCalledWith(base.id, true);
-    expect(refreshRepo.revocarTodosDeUsuario).not.toHaveBeenCalled();
+    expect(usuarioRepo.actualizarActivoYRevocarSesiones).not.toHaveBeenCalled();
   });
 
   it('impide que un administrador desactive su propia cuenta', async () => {
-    const { usuarioRepo, refreshRepo, useCase } = crearDependencias(crearUsuario({ rol: 'ADMIN' }));
+    const { usuarioRepo, useCase } = crearDependencias(crearUsuario({ rol: 'ADMIN' }));
 
     await expect(
       useCase.execute({ usuarioId: base.id, activo: false, actorId: base.id }),
     ).rejects.toMatchObject({ statusCode: 400, message: 'No puede desactivar su propia cuenta.' });
+    expect(usuarioRepo.actualizarActivoYRevocarSesiones).not.toHaveBeenCalled();
     expect(usuarioRepo.actualizarActivo).not.toHaveBeenCalled();
-    expect(refreshRepo.revocarTodosDeUsuario).not.toHaveBeenCalled();
   });
 
   it('devuelve 404 si el usuario no existe', async () => {

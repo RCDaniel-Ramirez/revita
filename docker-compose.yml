@@ -24,7 +24,8 @@ services:
       # Ajustes de desarrollo para evitar logs innecesarios por encoding
       LANG: es_CO.utf8
     ports:
-      - "5432:5432"
+      # H-10: solo accesible desde la máquina local, no expuesto a la red.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d:ro

@@ -3,7 +3,7 @@ import {
   IRecoleccionRepository,
   RegistrarRecoleccionInput,
   RegistrarRecoleccionOutput,
-} from '../../application/use-cases/recolecciones/RegistrarRecoleccionUseCase';
+} from '../../application/ports/IRecoleccionRepository';
 import { DomainError } from '../../domain/errors/DomainError';
 
 /**

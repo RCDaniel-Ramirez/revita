@@ -1,6 +1,5 @@
 import { Rol, UsuarioPublico } from '../../../domain/entities/Usuario';
 import { DomainError } from '../../../domain/errors/DomainError';
-import { IRefreshTokenRepository } from '../../ports/IRefreshTokenRepository';
 import { IUsuarioRepository } from '../../ports/IUsuarioRepository';
 
 export interface CambiarRolUsuarioInput {
@@ -15,16 +14,14 @@ export interface CambiarRolUsuarioInput {
  * Decisiones:
  *  - Un administrador no puede cambiarse el rol a sí mismo: evitaría dejar el
  *    sistema sin administradores por error.
- *  - Al cambiar el rol se revocan los refresh tokens del usuario, porque el rol
- *    viaja dentro del access token. Sin esto, un degradado conservaría permisos
- *    hasta 15 minutos. El access token vigente no se puede revocar (stateless);
- *    esa es la ventana residual asumida en el trade-off del JWT.
+ *  - Al cambiar el rol se revocan los refresh tokens del usuario en la misma
+ *    transacción (H-05), porque el rol viaja dentro del access token. Sin esto,
+ *    un degradado conservaría permisos hasta 15 minutos. El access token vigente
+ *    no se puede revocar (stateless); esa es la ventana residual asumida en el
+ *    trade-off del JWT, mitigada en /admin por la revalidación en BD (H-02).
  */
 export class CambiarRolUsuarioUseCase {
-  constructor(
-    private readonly usuarioRepo: IUsuarioRepository,
-    private readonly refreshRepo: IRefreshTokenRepository,
-  ) {}
+  constructor(private readonly usuarioRepo: IUsuarioRepository) {}
 
   async execute(input: CambiarRolUsuarioInput): Promise<UsuarioPublico> {
     if (input.usuarioId === input.actorId) {
@@ -40,8 +37,10 @@ export class CambiarRolUsuarioUseCase {
       return usuario.aPublico();
     }
 
-    const actualizado = await this.usuarioRepo.actualizarRol(input.usuarioId, input.nuevoRol);
-    await this.refreshRepo.revocarTodosDeUsuario(input.usuarioId);
+    const actualizado = await this.usuarioRepo.actualizarRolYRevocarSesiones(
+      input.usuarioId,
+      input.nuevoRol,
+    );
 
     return actualizado.aPublico();
   }

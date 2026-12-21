@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IBarrioRepository } from '../../../src/application/ports/IBarrioRepository';
 import { IHasher } from '../../../src/application/ports/IHasher';
-import { IRefreshTokenRepository } from '../../../src/application/ports/IRefreshTokenRepository';
 import {
   ActualizarPerfilData,
   IUsuarioRepository,
@@ -50,11 +49,18 @@ const crearDependencias = (
       if (!usuario) throw new Error('no usado en esta prueba');
       return usuario.actualizarPerfil(data);
     }),
-    actualizarRol: vi.fn(async () => {
+    actualizarRolYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivoYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
     actualizarActivo: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
+    }),
+    actualizarPerfilYRevocarSesiones: vi.fn(async (_id: string, data: ActualizarPerfilData) => {
+      if (!usuario) throw new Error('no usado en esta prueba');
+      return usuario.actualizarPerfil(data);
     }),
   };
 
@@ -67,27 +73,14 @@ const crearDependencias = (
     compare: vi.fn(async () => opciones.passwordActualCorrecta ?? true),
   };
 
-  const refreshRepo: IRefreshTokenRepository = {
-    crear: vi.fn(async () => undefined),
-    buscarPorHash: vi.fn(async () => null),
-    revocarPorHash: vi.fn(async () => undefined),
-    revocarTodosDeUsuario: vi.fn(async () => undefined),
-  };
+  const useCase = new ActualizarPerfilUseCase(usuarioRepo, barrioRepo, hasher);
 
-  const useCase = new ActualizarPerfilUseCase(
-    usuarioRepo,
-    barrioRepo,
-    hasher,
-    refreshRepo,
-  );
-
-  return { usuarioRepo, barrioRepo, hasher, refreshRepo, useCase };
+  return { usuarioRepo, barrioRepo, hasher, useCase };
 };
 
 describe('ActualizarPerfilUseCase (RF04)', () => {
   it('actualiza nombre, teléfono y barrio normalizando los valores', async () => {
-    const { usuarioRepo, barrioRepo, hasher, refreshRepo, useCase } =
-      crearDependencias();
+    const { usuarioRepo, barrioRepo, hasher, useCase } = crearDependencias();
 
     const resultado = await useCase.execute({
       usuarioId: USUARIO_ID,
@@ -104,7 +97,7 @@ describe('ActualizarPerfilUseCase (RF04)', () => {
     });
     expect(hasher.compare).not.toHaveBeenCalled();
     expect(hasher.hash).not.toHaveBeenCalled();
-    expect(refreshRepo.revocarTodosDeUsuario).not.toHaveBeenCalled();
+    expect(usuarioRepo.actualizarPerfilYRevocarSesiones).not.toHaveBeenCalled();
     expect(resultado).toMatchObject({
       nombre: 'Ana María Gómez',
       telefono: '311 555-1234',
@@ -202,7 +195,7 @@ describe('ActualizarPerfilUseCase (RF04)', () => {
   });
 
   it('rechaza con 400 si la contraseña actual no coincide', async () => {
-    const { hasher, usuarioRepo, refreshRepo, useCase } = crearDependencias({
+    const { hasher, usuarioRepo, useCase } = crearDependencias({
       passwordActualCorrecta: false,
     });
 
@@ -222,11 +215,11 @@ describe('ActualizarPerfilUseCase (RF04)', () => {
     );
     expect(hasher.hash).not.toHaveBeenCalled();
     expect(usuarioRepo.actualizarPerfil).not.toHaveBeenCalled();
-    expect(refreshRepo.revocarTodosDeUsuario).not.toHaveBeenCalled();
+    expect(usuarioRepo.actualizarPerfilYRevocarSesiones).not.toHaveBeenCalled();
   });
 
-  it('cambia la contraseña, guarda el hash y revoca las sesiones', async () => {
-    const { hasher, usuarioRepo, refreshRepo, useCase } = crearDependencias();
+  it('cambia la contraseña y guarda el hash revocando sesiones en una transacción', async () => {
+    const { hasher, usuarioRepo, useCase } = crearDependencias();
 
     const resultado = await useCase.execute({
       usuarioId: USUARIO_ID,
@@ -236,10 +229,11 @@ describe('ActualizarPerfilUseCase (RF04)', () => {
 
     expect(hasher.compare).toHaveBeenCalledWith('Clave1234', 'hash-guardado');
     expect(hasher.hash).toHaveBeenCalledWith('NuevaClave123');
-    expect(usuarioRepo.actualizarPerfil).toHaveBeenCalledWith(USUARIO_ID, {
-      passwordHash: 'hash-nuevo',
-    });
-    expect(refreshRepo.revocarTodosDeUsuario).toHaveBeenCalledWith(USUARIO_ID);
+    expect(usuarioRepo.actualizarPerfilYRevocarSesiones).toHaveBeenCalledWith(
+      USUARIO_ID,
+      { passwordHash: 'hash-nuevo' },
+    );
+    expect(usuarioRepo.actualizarPerfil).not.toHaveBeenCalled();
     expect(resultado).not.toHaveProperty('passwordHash');
   });
 

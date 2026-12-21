@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { ActualizarRecompensaUseCase } from '../../application/use-cases/recompensas/ActualizarRecompensaUseCase';
 import { CambiarEstadoRecompensaUseCase } from '../../application/use-cases/recompensas/CambiarEstadoRecompensaUseCase';
 import { CrearRecompensaUseCase } from '../../application/use-cases/recompensas/CrearRecompensaUseCase';
 import { ListarRecompensasUseCase } from '../../application/use-cases/recompensas/ListarRecompensasUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   actualizarRecompensaSchema,
   cambiarEstadoRecompensaSchema,
@@ -12,6 +10,7 @@ import {
   idRecompensaParamSchema,
   listarRecompensasQuerySchema,
 } from '../dtos/recompensa.schemas';
+import { parseOrThrow } from '../utils/validation';
 
 export interface RecompensaControllerDeps {
   listarRecompensas: ListarRecompensasUseCase;
@@ -19,17 +18,6 @@ export interface RecompensaControllerDeps {
   actualizarRecompensa: ActualizarRecompensaUseCase;
   cambiarEstadoRecompensa: CambiarEstadoRecompensaUseCase;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 export const crearRecompensaController = (deps: RecompensaControllerDeps) => ({
   /** Catálogo del ciudadano: solo recompensas activas (RF16). */

@@ -51,6 +51,7 @@ import { crearRecoleccionController } from '../presentation/controllers/recolecc
 import { crearRecompensaController } from '../presentation/controllers/recompensa.controller';
 import { crearReporteController } from '../presentation/controllers/reporte.controller';
 import { crearTableroController } from '../presentation/controllers/tablero.controller';
+import { crearRevalidarActorActivo } from '../presentation/middlewares/actorActivo.middleware';
 
 /**
  * Composition Root.
@@ -72,25 +73,23 @@ const tableroRepo = new PrismaTableroRepository(prisma);
 const hasher = new BcryptHasher();
 const imageStorage = new LocalImageStorage();
 
+/** H-02: middleware de revalidación del actor en BD para las rutas /admin. */
+export const revalidarActorActivo = crearRevalidarActorActivo(usuarioRepo);
+
 export const authController = crearAuthController({
   registrarCiudadano: new RegistrarCiudadanoUseCase(usuarioRepo, barrioRepo, hasher),
   login: new LoginUseCase(usuarioRepo, refreshRepo, hasher, tokenService),
   refrescarToken: new RefrescarTokenUseCase(usuarioRepo, refreshRepo, tokenService),
   logout: new LogoutUseCase(refreshRepo, tokenService),
   obtenerPerfil: new ObtenerPerfilUseCase(usuarioRepo),
-  actualizarPerfil: new ActualizarPerfilUseCase(
-    usuarioRepo,
-    barrioRepo,
-    hasher,
-    refreshRepo,
-  ),
+  actualizarPerfil: new ActualizarPerfilUseCase(usuarioRepo, barrioRepo, hasher),
 });
 
 export const adminController = crearAdminController({
   crearUsuario: new CrearUsuarioInternoUseCase(usuarioRepo, barrioRepo, hasher),
   listarUsuarios: new ListarUsuariosUseCase(usuarioRepo),
-  cambiarRol: new CambiarRolUsuarioUseCase(usuarioRepo, refreshRepo),
-  cambiarEstado: new CambiarEstadoUsuarioUseCase(usuarioRepo, refreshRepo),
+  cambiarRol: new CambiarRolUsuarioUseCase(usuarioRepo),
+  cambiarEstado: new CambiarEstadoUsuarioUseCase(usuarioRepo),
 });
 
 export const reporteController = crearReporteController({

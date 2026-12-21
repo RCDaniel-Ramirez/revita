@@ -32,10 +32,16 @@ const crearDependencias = (usuario: Usuario | null) => {
     actualizarPerfil: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
-    actualizarRol: vi.fn(async () => {
+    actualizarRolYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivoYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
     actualizarActivo: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarPerfilYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
   };
@@ -43,7 +49,7 @@ const crearDependencias = (usuario: Usuario | null) => {
     crear: vi.fn(async () => undefined),
     buscarPorHash: vi.fn(async () => null),
     revocarPorHash: vi.fn(async () => undefined),
-    revocarTodosDeUsuario: vi.fn(async () => undefined),
+    rotarAtomicamente: vi.fn(async () => true),
   };
   const hasher: IHasher = {
     hash: vi.fn(async () => 'nuevo-hash'),

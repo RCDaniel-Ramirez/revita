@@ -2,7 +2,6 @@ import { UsuarioPublico } from '../../../domain/entities/Usuario';
 import { DomainError } from '../../../domain/errors/DomainError';
 import { IBarrioRepository } from '../../ports/IBarrioRepository';
 import { IHasher } from '../../ports/IHasher';
-import { IRefreshTokenRepository } from '../../ports/IRefreshTokenRepository';
 import {
   ActualizarPerfilData,
   IUsuarioRepository,
@@ -24,14 +23,14 @@ export interface ActualizarPerfilInput {
  *  - El correo y el rol no se pueden cambiar por esta vía.
  *  - El barrio debe existir y estar activo (misma regla que el registro).
  *  - Para cambiar la contraseña se exige la actual; al cambiarla se revocan
- *    los refresh tokens para cerrar las demás sesiones.
+ *    los refresh tokens en la misma transacción (H-05) para cerrar las demás
+ *    sesiones sin riesgo de dejar el cambio aplicado sin revocar.
  */
 export class ActualizarPerfilUseCase {
   constructor(
     private readonly usuarioRepo: IUsuarioRepository,
     private readonly barrioRepo: IBarrioRepository,
     private readonly hasher: IHasher,
-    private readonly refreshRepo: IRefreshTokenRepository,
   ) {}
 
   async execute(input: ActualizarPerfilInput): Promise<UsuarioPublico> {
@@ -103,11 +102,10 @@ export class ActualizarPerfilUseCase {
     if (input.barrioId !== undefined) cambios.barrioId = input.barrioId;
     if (passwordHash !== undefined) cambios.passwordHash = passwordHash;
 
-    const guardado = await this.usuarioRepo.actualizarPerfil(usuario.id, cambios);
-
-    if (passwordHash !== undefined) {
-      await this.refreshRepo.revocarTodosDeUsuario(usuario.id);
-    }
+    const guardado =
+      passwordHash === undefined
+        ? await this.usuarioRepo.actualizarPerfil(usuario.id, cambios)
+        : await this.usuarioRepo.actualizarPerfilYRevocarSesiones(usuario.id, cambios);
 
     return guardado.aPublico();
   }

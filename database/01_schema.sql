@@ -69,7 +69,9 @@ CREATE TABLE reportes (
     latitud DECIMAL(9, 6),
     longitud DECIMAL(9, 6),
     estado estado_reporte NOT NULL DEFAULT 'PENDIENTE',
-    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- H-08: defensa en profundidad; latitud y longitud van juntas o ninguna.
+    CONSTRAINT chk_reportes_coordenadas CHECK ((latitud IS NULL) = (longitud IS NULL))
 );
 
 CREATE TABLE recolecciones (

@@ -1,29 +1,17 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { CanjearRecompensaUseCase } from '../../application/use-cases/puntos/CanjearRecompensaUseCase';
 import { ObtenerHistorialPuntosUseCase } from '../../application/use-cases/puntos/ObtenerHistorialPuntosUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   canjearRecompensaSchema,
   historialPuntosQuerySchema,
 } from '../dtos/puntos.schemas';
 import { actorIdOrThrow } from '../utils/request';
+import { parseOrThrow } from '../utils/validation';
 
 export interface PuntosControllerDeps {
   obtenerHistorial: ObtenerHistorialPuntosUseCase;
   canjear: CanjearRecompensaUseCase;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 export const crearPuntosController = (deps: PuntosControllerDeps) => ({
   historial: async (req: Request, res: Response): Promise<void> => {

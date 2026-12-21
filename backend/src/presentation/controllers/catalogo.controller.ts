@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { ActualizarBarrioUseCase } from '../../application/use-cases/catalogos/ActualizarBarrioUseCase';
 import { ActualizarMaterialUseCase } from '../../application/use-cases/catalogos/ActualizarMaterialUseCase';
 import { CambiarEstadoBarrioUseCase } from '../../application/use-cases/catalogos/CambiarEstadoBarrioUseCase';
@@ -10,7 +9,6 @@ import { ListarBarriosActivosUseCase } from '../../application/use-cases/catalog
 import { ListarBarriosUseCase } from '../../application/use-cases/catalogos/ListarBarriosUseCase';
 import { ListarMaterialesActivosUseCase } from '../../application/use-cases/catalogos/ListarMaterialesActivosUseCase';
 import { ListarMaterialesUseCase } from '../../application/use-cases/catalogos/ListarMaterialesUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   actualizarBarrioSchema,
   actualizarMaterialSchema,
@@ -20,6 +18,7 @@ import {
   idCatalogoParamSchema,
   listarCatalogoQuerySchema,
 } from '../dtos/catalogo.schemas';
+import { parseOrThrow } from '../utils/validation';
 
 export interface CatalogoControllerDeps {
   listarBarriosActivos: ListarBarriosActivosUseCase;
@@ -33,17 +32,6 @@ export interface CatalogoControllerDeps {
   actualizarMaterial: ActualizarMaterialUseCase;
   cambiarEstadoMaterial: CambiarEstadoMaterialUseCase;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 export const crearCatalogoController = (deps: CatalogoControllerDeps) => ({
   // --- Lectura pública (RF01, RF08, RF19) ---

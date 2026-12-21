@@ -1,22 +1,10 @@
 import { DomainError } from '../../../domain/errors/DomainError';
+import {
+  IRecoleccionRepository,
+  RegistrarRecoleccionInput,
+  RegistrarRecoleccionOutput,
+} from '../../ports/IRecoleccionRepository';
 import { IUsuarioRepository } from '../../ports/IUsuarioRepository';
-
-export interface RegistrarRecoleccionInput {
-  reporteId: string;
-  gestorId: string;
-  pesoKg: number;
-}
-
-export interface RegistrarRecoleccionOutput {
-  recoleccionId: string;
-  puntosGenerados: number;
-}
-
-export interface IRecoleccionRepository {
-  ejecutarRecoleccionAtomica(
-    input: RegistrarRecoleccionInput,
-  ): Promise<RegistrarRecoleccionOutput>;
-}
 
 const PESO_MAXIMO_KG = 10000;
 

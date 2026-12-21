@@ -97,32 +97,72 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
     };
   }
 
-  async actualizarRol(id: string, rol: Rol): Promise<Usuario> {
-    await this.exigirExistencia(id);
-    const fila = await this.prisma.usuario.update({ where: { id }, data: { rol } });
-    return aDominio(fila);
-  }
-
   async actualizarPerfil(id: string, data: ActualizarPerfilData): Promise<Usuario> {
     await this.exigirExistencia(id);
     const fila = await this.prisma.usuario.update({
       where: { id },
-      data: {
-        ...(data.nombre === undefined ? {} : { nombre: data.nombre }),
-        ...(data.telefono === undefined ? {} : { telefono: data.telefono }),
-        ...(data.barrioId === undefined ? {} : { barrioId: data.barrioId }),
-        ...(data.passwordHash === undefined
-          ? {}
-          : { passwordHash: data.passwordHash }),
-      },
+      data: this.datosPerfil(data),
     });
     return aDominio(fila);
+  }
+
+  async actualizarRolYRevocarSesiones(id: string, rol: Rol): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    return this.prisma.$transaction(async (tx) => {
+      const fila = await tx.usuario.update({ where: { id }, data: { rol } });
+      await tx.refreshToken.updateMany({
+        where: { usuarioId: id, revocado: false },
+        data: { revocado: true },
+      });
+      return aDominio(fila);
+    });
+  }
+
+  async actualizarActivoYRevocarSesiones(id: string, activo: boolean): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    return this.prisma.$transaction(async (tx) => {
+      const fila = await tx.usuario.update({ where: { id }, data: { activo } });
+      await tx.refreshToken.updateMany({
+        where: { usuarioId: id, revocado: false },
+        data: { revocado: true },
+      });
+      return aDominio(fila);
+    });
   }
 
   async actualizarActivo(id: string, activo: boolean): Promise<Usuario> {
     await this.exigirExistencia(id);
     const fila = await this.prisma.usuario.update({ where: { id }, data: { activo } });
     return aDominio(fila);
+  }
+
+  async actualizarPerfilYRevocarSesiones(
+    id: string,
+    data: ActualizarPerfilData,
+  ): Promise<Usuario> {
+    await this.exigirExistencia(id);
+    return this.prisma.$transaction(async (tx) => {
+      const fila = await tx.usuario.update({
+        where: { id },
+        data: this.datosPerfil(data),
+      });
+      await tx.refreshToken.updateMany({
+        where: { usuarioId: id, revocado: false },
+        data: { revocado: true },
+      });
+      return aDominio(fila);
+    });
+  }
+
+  private datosPerfil(data: ActualizarPerfilData) {
+    return {
+      ...(data.nombre === undefined ? {} : { nombre: data.nombre }),
+      ...(data.telefono === undefined ? {} : { telefono: data.telefono }),
+      ...(data.barrioId === undefined ? {} : { barrioId: data.barrioId }),
+      ...(data.passwordHash === undefined
+        ? {}
+        : { passwordHash: data.passwordHash }),
+    };
   }
 
   private async exigirExistencia(id: string): Promise<void> {

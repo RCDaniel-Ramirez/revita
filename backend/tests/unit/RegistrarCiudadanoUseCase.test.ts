@@ -46,10 +46,16 @@ const crearDependencias = () => {
     actualizarPerfil: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
-    actualizarRol: vi.fn(async () => {
+    actualizarRolYRevocarSesiones: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarActivoYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
     actualizarActivo: vi.fn(async () => {
+      throw new Error('no usado en esta prueba');
+    }),
+    actualizarPerfilYRevocarSesiones: vi.fn(async () => {
       throw new Error('no usado en esta prueba');
     }),
   };

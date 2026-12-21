@@ -20,6 +20,11 @@ export interface RefrescarTokenOutput {
  * legítimo comparten el mismo token; al revocarlo en cada uso, un reuso deja de
  * ser válido y reduce la ventana de abuso. Además permite mantener access tokens
  * de solo 15 minutos, que son stateless (RNF04).
+ *
+ * H-01: la revocación del token usado y la creación del nuevo se hacen en una
+ * operación atómica del repositorio. El access token solo se firma si la
+ * rotación ganó la carrera; dos peticiones simultáneas no pueden emitir dos
+ * pares válidos a partir del mismo refresh token.
  */
 export class RefrescarTokenUseCase {
   constructor(
@@ -42,16 +47,18 @@ export class RefrescarTokenUseCase {
       throw new DomainError('Token de actualización inválido o expirado.', 401);
     }
 
-    // Rotación: el token usado queda revocado y se emite uno nuevo.
-    await this.refreshRepo.revocarPorHash(hashActual);
-
     const nuevoRefresh = this.tokenService.generarRefreshToken();
-    await this.refreshRepo.crear({
+    const rotado = await this.refreshRepo.rotarAtomicamente(hashActual, {
       id: crypto.randomUUID(),
       usuarioId: usuario.id,
       tokenHash: nuevoRefresh.hash,
       expiraEn: nuevoRefresh.expiraEn,
     });
+
+    if (!rotado) {
+      // Otra petición consumió el mismo refresh token primero.
+      throw new DomainError('Token de actualización inválido o expirado.', 401);
+    }
 
     const accessToken = this.tokenService.firmarAccessToken({
       sub: usuario.id,

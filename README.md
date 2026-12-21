@@ -62,6 +62,23 @@ Regla al cambiar el modelo: editar **primero** el SQL, aplicar el cambio, y actu
 
 Usuario administrador inicial de desarrollo: `admin@reciclaje.local` / `Admin123*` (cambiar antes de desplegar).
 
+## Pruebas del backend
+
+```bash
+cd backend
+npm test                 # pruebas unitarias (no requieren base de datos)
+npm run test:integration # pruebas HTTP contra PostgreSQL real (Docker arriba)
+npm run test:all         # ambas
+```
+
+Las pruebas de integración usan la base `reciclaje` configurada en `.env` y suben archivos a `uploads/` (carpeta ignorada por git).
+
+## Notas de seguridad (trade-offs aceptados)
+
+- **H-06 — Imágenes públicas en `/uploads`:** las fotos de los reportes se sirven sin autenticación porque el ciudadano debe ver su comprobante y el tablero es público. El riesgo se mitiga generando nombres UUID, re-codificando con `sharp` (sin metadatos EXIF), validando magic bytes y sirviendo con `nosniff` y `Content-Security-Policy`. En un despliegue productivo se recomendaría almacenamiento de objetos con URLs firmadas.
+- **H-10 — Credenciales de desarrollo:** `docker-compose.yml` usa `postgres/postgres` y publica el puerto solo en `127.0.0.1`. Antes de desplegar, cambiar la contraseña de la base, los secretos JWT (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`), el origen de CORS y la contraseña del administrador inicial.
+- **Límite de autenticación:** `POST /auth/login` y `POST /auth/register` tienen un límite de 20 peticiones / 15 min por IP, configurable con `AUTH_RATE_LIMIT_MAX` (útil en pruebas de integración). El resto de `/api/v1` usa 300 / 15 min.
+
 ## Respaldo (RNF09)
 
 ```bash

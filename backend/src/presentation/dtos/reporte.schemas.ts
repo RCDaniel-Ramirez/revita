@@ -23,7 +23,10 @@ export const crearReporteSchema = z.strictObject({
     .max(180, 'La longitud debe estar entre -180 y 180.')
     .optional(),
   // La fotografía llega como archivo multipart; su URL la genera el servidor.
-});
+}).refine(
+  (dto) => (dto.latitud === undefined) === (dto.longitud === undefined),
+  { message: 'Debe indicar latitud y longitud juntas.', path: ['latitud'] },
+);
 
 export const listarReportesQuerySchema = z.object({
   estado: z.enum(['PENDIENTE', 'RECOGIDO', 'CANCELADO']).optional(),

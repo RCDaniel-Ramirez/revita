@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { IImageStorage } from '../../application/ports/IImageStorage';
 import { CancelarReporteUseCase } from '../../application/use-cases/reportes/CancelarReporteUseCase';
 import { CrearReporteUseCase } from '../../application/use-cases/reportes/CrearReporteUseCase';
@@ -11,6 +10,7 @@ import {
   listarReportesQuerySchema,
 } from '../dtos/reporte.schemas';
 import { actorIdOrThrow } from '../utils/request';
+import { parseOrThrow } from '../utils/validation';
 
 export interface ReporteControllerDeps {
   crearReporte: CrearReporteUseCase;
@@ -18,17 +18,6 @@ export interface ReporteControllerDeps {
   cancelarReporte: CancelarReporteUseCase;
   imageStorage: IImageStorage;
 }
-
-const parseOrThrow = <T>(schema: z.ZodType<T>, input: unknown): T => {
-  const resultado = schema.safeParse(input);
-  if (!resultado.success) {
-    throw new DomainError(
-      resultado.error.issues[0]?.message ?? 'Datos de entrada inválidos.',
-      400,
-    );
-  }
-  return resultado.data;
-};
 
 /**
  * En multipart, un campo opcional vacío llega como ''. Se elimina antes de validar
