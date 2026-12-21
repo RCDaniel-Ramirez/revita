@@ -7,6 +7,10 @@
 # =============================================================================
 set -euo pipefail
 
+# Los respaldos contienen datos personales y hashes: solo el propietario puede
+# leerlos o listarlos (equivalente a chmod 600 en archivos y 700 en carpetas).
+umask 077
+
 : "${DATABASE_URL:?Debes definir DATABASE_URL (cadena de conexión PostgreSQL)}"
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 mkdir -p "$BACKUP_DIR"

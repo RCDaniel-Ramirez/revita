@@ -41,13 +41,16 @@ v1Router.use(
 );
 
 // Módulo de reportes del ciudadano (RF08-RF10)
-v1Router.use('/reportes', crearReporteRouter(reporteController));
+v1Router.use('/reportes', crearReporteRouter(reporteController, revalidarActorActivo));
 
 // Módulo de recolección del gestor (RF11-RF14)
-v1Router.use('/recolecciones', crearRecoleccionRouter(recoleccionController));
+v1Router.use(
+  '/recolecciones',
+  crearRecoleccionRouter(recoleccionController, revalidarActorActivo),
+);
 
 // Módulo de puntos y canjes del ciudadano (RF15-RF16)
-v1Router.use('/puntos', crearPuntosRouter(puntosController));
+v1Router.use('/puntos', crearPuntosRouter(puntosController, revalidarActorActivo));
 
 // Catálogo de recompensas activas (RF16)
 v1Router.use('/recompensas', crearRecompensaRouter(recompensaController));

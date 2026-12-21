@@ -100,12 +100,18 @@ describe('LoginUseCase (RF02, RNF02, RNF04)', () => {
   });
 
   it('rechaza con 401 y mensaje genérico si el correo no existe', async () => {
-    const { refreshRepo, useCase } = crearDependencias(null);
+    const { hasher, refreshRepo, useCase } = crearDependencias(null);
 
     await expect(
       useCase.execute({ correo: 'nadie@correo.com', password: 'Clave1234' }),
     ).rejects.toMatchObject({ statusCode: 401, message: 'Credenciales inválidas.' });
     expect(refreshRepo.crear).not.toHaveBeenCalled();
+    // Comparación señuelo contra un hash bcrypt real (coste 12) para no revelar por timing.
+    expect(hasher.compare).toHaveBeenCalledTimes(1);
+    expect(hasher.compare).toHaveBeenCalledWith(
+      'Clave1234',
+      expect.stringMatching(/^\$2[aby]\$12\$/),
+    );
   });
 
   it('rechaza con 401 si la contraseña no coincide', async () => {

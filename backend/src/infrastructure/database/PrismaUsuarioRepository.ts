@@ -50,21 +50,34 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
   }
 
   async crear(data: CrearUsuarioData): Promise<Usuario> {
-    const fila = await this.prisma.usuario.create({
-      data: {
-        id: data.id,
-        nombre: data.nombre,
-        correo: data.correo,
-        telefono: data.telefono,
-        passwordHash: data.passwordHash,
-        rol: data.rol,
-        barrioId: data.barrioId,
-        aceptaDatos: data.aceptaDatos,
-        fechaAceptacionDatos: data.fechaAceptacionDatos,
-        fechaRegistro: data.fechaRegistro,
-      },
-    });
-    return aDominio(fila);
+    try {
+      const fila = await this.prisma.usuario.create({
+        data: {
+          id: data.id,
+          nombre: data.nombre,
+          correo: data.correo,
+          telefono: data.telefono,
+          passwordHash: data.passwordHash,
+          rol: data.rol,
+          barrioId: data.barrioId,
+          aceptaDatos: data.aceptaDatos,
+          fechaAceptacionDatos: data.fechaAceptacionDatos,
+          fechaRegistro: data.fechaRegistro,
+        },
+      });
+      return aDominio(fila);
+    } catch (error) {
+      // P2002 = violación de restricción UNIQUE. Puede ocurrir si dos registros
+      // con el mismo correo pasan existePorCorreo() a la vez; se traduce a 409
+      // en vez de dejar escapar un 500 con detalles de Prisma.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new DomainError('El correo ya está registrado.', 409);
+      }
+      throw error;
+    }
   }
 
   async listar(

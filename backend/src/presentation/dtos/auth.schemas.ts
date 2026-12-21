@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   correoSchema,
+  MENSAJE_PASSWORD_BYTES,
+  passwordDentroDeBytes,
   passwordNuevaSchema,
   telefonoSchema,
 } from './comun.schemas';
@@ -32,7 +34,11 @@ export const registroSchema = z.strictObject({
 
 export const loginSchema = z.strictObject({
   correo: correoSchema,
-  password: z.string().min(1, 'La contraseña es obligatoria.').max(72),
+  password: z
+    .string()
+    .min(1, 'La contraseña es obligatoria.')
+    .max(72, 'La contraseña no es válida.')
+    .refine(passwordDentroDeBytes, MENSAJE_PASSWORD_BYTES),
 });
 
 export const refreshSchema = z.strictObject({
@@ -63,6 +69,7 @@ export const actualizarPerfilSchema = z
       .string()
       .min(1, 'La contraseña actual es obligatoria.')
       .max(72, 'La contraseña actual no es válida.')
+      .refine(passwordDentroDeBytes, MENSAJE_PASSWORD_BYTES)
       .optional(),
     passwordNueva: passwordNuevaSchema.optional(),
   })

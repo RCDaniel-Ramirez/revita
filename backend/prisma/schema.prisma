@@ -94,6 +94,7 @@ model RefreshToken {
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
+  @@index([usuarioId], map: "idx_refresh_tokens_usuario")
   @@map("refresh_tokens")
 }
 

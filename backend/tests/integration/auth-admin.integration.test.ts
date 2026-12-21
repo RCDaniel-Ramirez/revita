@@ -183,4 +183,65 @@ describe('Integración HTTP: sesiones, RF04 y administración', () => {
       .send({ refreshToken: adminDesactivado.refreshToken });
     expect(refreshTrasDesactivar.status).toBe(401);
   });
+
+  it('H-02: un gestor o ciudadano desactivado pierde acceso a recolecciones, reportes y puntos', async () => {
+    const admin = await loginAdminSemilla(app);
+    const sufijo = sufijoUnico();
+
+    // --- GESTOR desactivado: no puede listar pendientes ni registrar recolecciones ---
+    const correoGestor = `integracion.gestor.desactivado.${sufijo}@test.com`;
+    const passwordGestor = 'Gestor1234';
+    const gestorCreado = await request(app)
+      .post('/api/v1/admin/usuarios')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({
+        nombre: 'Gestor Desactivado',
+        correo: correoGestor,
+        telefono: '3107654321',
+        password: passwordGestor,
+        rol: 'GESTOR',
+        barrioId: 1,
+      });
+    expect(gestorCreado.status).toBe(201);
+    const gestorId = gestorCreado.body.usuario.id as string;
+
+    const loginGestor = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ correo: correoGestor, password: passwordGestor });
+    expect(loginGestor.status).toBe(200);
+
+    const desactivarGestor = await request(app)
+      .patch(`/api/v1/admin/usuarios/${gestorId}/estado`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ activo: false });
+    expect(desactivarGestor.status).toBe(200);
+
+    const pendientes = await request(app)
+      .get('/api/v1/recolecciones/pendientes')
+      .set('Authorization', `Bearer ${loginGestor.body.accessToken}`);
+    expect(pendientes.status).toBe(403);
+
+    // --- CIUDADANO desactivado: no puede ver reportes ni consultar/canjear puntos ---
+    const ciudadano = await registrarYLogin(
+      app,
+      `integracion.ciudadano.desactivado.${sufijo}@test.com`,
+      1,
+    );
+    const desactivarCiudadano = await request(app)
+      .patch(`/api/v1/admin/usuarios/${ciudadano.usuario.id}/estado`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ activo: false });
+    expect(desactivarCiudadano.status).toBe(200);
+
+    const authCiudadano = `Bearer ${ciudadano.accessToken}`;
+    const misReportes = await request(app)
+      .get('/api/v1/reportes/mios')
+      .set('Authorization', authCiudadano);
+    expect(misReportes.status).toBe(403);
+
+    const misPuntos = await request(app)
+      .get('/api/v1/puntos')
+      .set('Authorization', authCiudadano);
+    expect(misPuntos.status).toBe(403);
+  });
 });

@@ -9,7 +9,6 @@
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration --testTimeout=20000 --hookTimeout=30000",
     "test:all": "vitest run",
-    "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate"
   },
   "dependencies": {

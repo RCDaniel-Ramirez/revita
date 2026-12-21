@@ -11,6 +11,16 @@ export const correoSchema = z
   .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'El correo no tiene un formato válido.');
 
 /**
+ * bcrypt solo procesa los primeros 72 bytes de la contraseña; si se permiten
+ * más, dos contraseñas distintas con el mismo prefijo serían equivalentes.
+ * `.max(72)` de Zod cuenta caracteres UTF-16, no bytes: con emojis o acentos
+ * un texto de 72 caracteres puede superar 72 bytes, por eso se valida aparte.
+ */
+export const MENSAJE_PASSWORD_BYTES = 'La contraseña no puede superar 72 bytes.';
+export const passwordDentroDeBytes = (valor: string): boolean =>
+  Buffer.byteLength(valor, 'utf8') <= 72;
+
+/**
  * Política acordada: mínimo 8 caracteres, al menos una letra y un número.
  * Máximo 72 bytes: bcrypt ignora en silencio lo que exceda ese largo.
  */
@@ -18,6 +28,7 @@ export const passwordNuevaSchema = z
   .string()
   .min(8, 'La contraseña debe tener al menos 8 caracteres.')
   .max(72, 'La contraseña no puede superar 72 caracteres.')
+  .refine(passwordDentroDeBytes, MENSAJE_PASSWORD_BYTES)
   .regex(/[A-Za-z]/, 'La contraseña debe incluir al menos una letra.')
   .regex(/\d/, 'La contraseña debe incluir al menos un número.');
 

@@ -4,11 +4,16 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { parsearOrigenesPermitidos } from './infrastructure/config/cors';
+import { parsearTrustProxy } from './infrastructure/config/trustProxy';
 import { DomainError } from './domain/errors/DomainError';
 import { v1Router } from './presentation/routes/v1.routes';
 import { errorHandler } from './presentation/middlewares/error.middleware';
 
 export const app = express();
+
+// Detrás de un proxy inverso configurar TRUST_PROXY (p. ej. 1). Sin proxy debe
+// quedar en false para que el cliente no falsee su IP con X-Forwarded-For.
+app.set('trust proxy', parsearTrustProxy(process.env.TRUST_PROXY));
 
 // Cabeceras de seguridad HTTP (RNF01)
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -44,4 +49,10 @@ app.use(
 );
 
 app.use('/api/v1', v1Router);
+
+// 404 uniforme en JSON para cualquier ruta inexistente (incluidas /uploads).
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Recurso no encontrado.' });
+});
+
 app.use(errorHandler);

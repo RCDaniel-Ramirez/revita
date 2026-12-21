@@ -73,6 +73,76 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
     );
   });
 
+  it('devuelve 404 JSON uniforme en rutas inexistentes y archivos faltantes', async () => {
+    const api = await request(app).get('/api/v1/ruta-que-no-existe');
+    expect(api.status).toBe(404);
+    expect(api.body).toEqual({ error: 'Recurso no encontrado.' });
+
+    const upload = await request(app).get('/uploads/no-existe.png');
+    expect(upload.status).toBe(404);
+    expect(upload.body).toEqual({ error: 'Recurso no encontrado.' });
+  });
+
+  it('rechaza una contraseña de más de 72 bytes en el registro', async () => {
+    const res = await request(app).post('/api/v1/auth/register').send({
+      nombre: 'Bytes Largo',
+      correo: `integracion.bytes.${sufijoUnico()}@test.com`,
+      telefono: '3001234567',
+      password: `a1${'😀'.repeat(18)}`,
+      barrioId: 1,
+      aceptaDatos: true,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('La contraseña no puede superar 72 bytes.');
+  });
+
+  it('dos registros concurrentes con el mismo correo: uno 201, otro 409 (P2002)', async () => {
+    const sufijo = sufijoUnico();
+    const cuerpo = {
+      nombre: 'Registro Concurrente',
+      correo: `integracion.duplicado.${sufijo}@test.com`,
+      telefono: '3001234567',
+      password: 'Clave1234',
+      barrioId: 1,
+      aceptaDatos: true,
+    };
+
+    const [primera, segunda] = await Promise.all([
+      request(app).post('/api/v1/auth/register').send(cuerpo),
+      request(app).post('/api/v1/auth/register').send(cuerpo),
+    ]);
+
+    expect([primera.status, segunda.status].sort()).toEqual([201, 409]);
+    const perdedora = primera.status === 409 ? primera : segunda;
+    expect(perdedora.body.error).toBe('El correo ya está registrado.');
+  });
+
+  it('Multer rechaza un formulario con demasiados campos y no guarda la foto', async () => {
+    const sesion = await registrarYLogin(
+      app,
+      `integracion.campos.${sufijoUnico()}@test.com`,
+      1,
+    );
+    const antes = await contarArchivos();
+
+    const peticion = request(app)
+      .post('/api/v1/reportes')
+      .set('Authorization', `Bearer ${sesion.accessToken}`)
+      .field('materialId', '1');
+    for (let i = 0; i < 10; i += 1) {
+      peticion.field(`extra${i}`, 'valor');
+    }
+    const res = await peticion.attach('foto', PNG_1X1, {
+      filename: 'foto.png',
+      contentType: 'image/png',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('El formulario tiene demasiados campos.');
+    expect(await contarArchivos()).toBe(antes);
+  });
+
   it('expone el tablero público contra la vista v_tablero_publico', async () => {
     const res = await request(app).get('/api/v1/tablero/publico');
 

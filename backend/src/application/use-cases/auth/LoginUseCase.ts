@@ -18,8 +18,16 @@ export interface LoginOutput {
 }
 
 /**
+ * Hash bcrypt señuelo (coste 12, igual que BcryptHasher). Se compara contra él
+ * cuando el correo no existe para que el tiempo de respuesta sea similar al de
+ * una contraseña incorrecta y no permita enumerar cuentas por timing.
+ */
+const HASH_SEÑUELO = '$2a$12$A/Oek7oR9d.UUjTwNts7N.QGyFX58qza5bpm3.Ec5Gm7P9kiGQE7O';
+
+/**
  * RF02: inicio de sesión.
  *  - Mensaje genérico en credenciales erróneas para no revelar si el correo existe.
+ *  - Comparación señuelo cuando el correo no existe para mitigar ataques de timing.
  *  - Emite Access Token corto (15 min) + Refresh Token opaco persistido hasheado.
  */
 export class LoginUseCase {
@@ -34,6 +42,7 @@ export class LoginUseCase {
     const usuario = await this.usuarioRepo.buscarPorCorreo(normalizarCorreo(input.correo));
 
     if (!usuario) {
+      await this.hasher.compare(input.password, HASH_SEÑUELO);
       throw new DomainError('Credenciales inválidas.', 401);
     }
 

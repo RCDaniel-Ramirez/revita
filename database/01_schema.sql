@@ -103,6 +103,16 @@ CREATE INDEX idx_reportes_estado_barrio ON reportes(estado, barrio_id);
 CREATE INDEX idx_reportes_ciudadano ON reportes(ciudadano_id);
 CREATE INDEX idx_movimientos_ciudadano ON movimientos_puntos(ciudadano_id, fecha DESC);
 CREATE INDEX idx_recolecciones_gestor ON recolecciones(gestor_id);
+-- Revocación de sesiones por usuario (H-05) y limpieza de tokens.
+CREATE INDEX idx_refresh_tokens_usuario ON refresh_tokens(usuario_id);
+
+-- Unicidad sin distinguir mayúsculas/minúsculas (defensa en profundidad).
+-- La aplicación ya normaliza correos a minúsculas, pero la BD debe impedir
+-- duplicados como "Ana@x.com" y "ana@x.com" aunque otro cliente lo intente.
+CREATE UNIQUE INDEX idx_usuarios_correo_lower ON usuarios (LOWER(correo));
+CREATE UNIQUE INDEX idx_barrios_nombre_lower ON barrios (LOWER(nombre));
+CREATE UNIQUE INDEX idx_materiales_nombre_lower ON materiales (LOWER(nombre));
+CREATE UNIQUE INDEX idx_recompensas_nombre_lower ON recompensas (LOWER(nombre));
 
 -- 6. Vista para el Tablero Público (RF18, RNF03)
 CREATE OR REPLACE VIEW v_tablero_publico AS

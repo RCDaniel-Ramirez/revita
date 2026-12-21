@@ -57,7 +57,9 @@ export class LocalImageStorage implements IImageStorage {
     const rutaCompleta = path.join(this.baseDir, nombreArchivo);
 
     try {
-      const pipeline = sharp(buffer)
+      // Límite de píxeles de entrada: evita bombas de descompresión (PNG muy
+      // pequeño comprimido que expandiría a dimensiones enormes en memoria).
+      const pipeline = sharp(buffer, { limitInputPixels: 25_000_000 })
         .rotate()
         .resize({ width: 1600, withoutEnlargement: true });
 

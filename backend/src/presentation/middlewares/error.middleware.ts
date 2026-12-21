@@ -33,6 +33,12 @@ const mensajeMulter = (err: MulterError): string => {
       return 'Solo se permite una fotografía en el campo "foto".';
     case 'LIMIT_FILE_COUNT':
       return 'Solo se permite una fotografía.';
+    case 'LIMIT_FIELD_VALUE':
+      return 'Un campo del formulario supera el tamaño permitido.';
+    case 'LIMIT_FIELD_COUNT':
+      return 'El formulario tiene demasiados campos.';
+    case 'LIMIT_PART_COUNT':
+      return 'El formulario tiene demasiadas partes.';
     default:
       return 'No se pudo procesar la fotografía.';
   }

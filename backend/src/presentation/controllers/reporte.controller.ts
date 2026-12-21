@@ -26,7 +26,12 @@ export interface ReporteControllerDeps {
 const sinCamposVacios = (body: unknown): Record<string, unknown> => {
   if (typeof body !== 'object' || body === null) return {};
   return Object.fromEntries(
-    Object.entries(body as Record<string, unknown>).filter(([, valor]) => valor !== ''),
+    Object.entries(body as Record<string, unknown>)
+      .map(([clave, valor]) => [
+        clave,
+        typeof valor === 'string' ? valor.trim() : valor,
+      ])
+      .filter(([, valor]) => valor !== ''),
   );
 };
 

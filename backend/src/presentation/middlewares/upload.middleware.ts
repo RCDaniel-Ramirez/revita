@@ -18,5 +18,9 @@ export const uploadMemory = multer({
   limits: {
     fileSize: Math.floor(MAX_UPLOAD_MB * MB),
     files: 1,
+    // Solo se esperan materialId, descripcion, latitud y longitud: se acota el
+    // número de campos y el tamaño de cada uno para evitar abuso multipart.
+    fields: 10,
+    fieldSize: 64 * 1024,
   },
 }).single('foto');
