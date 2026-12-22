@@ -59,7 +59,10 @@ export class LocalImageStorage implements IImageStorage {
     try {
       // Límite de píxeles de entrada: evita bombas de descompresión (PNG muy
       // pequeño comprimido que expandiría a dimensiones enormes en memoria).
-      const pipeline = sharp(buffer, { limitInputPixels: 25_000_000 })
+      const pipeline = sharp(buffer, {
+        limitInputPixels: 25_000_000,
+        failOn: 'error',
+      })
         .rotate()
         .resize({ width: 1600, withoutEnlargement: true });
 

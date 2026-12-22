@@ -5,6 +5,7 @@ import {
   cargarApp,
   crearReporte,
   desconectarPrisma,
+  limpiarDatosPrueba,
   loginAdminSemilla,
   registrarYLogin,
   sufijoUnico,
@@ -17,7 +18,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await desconectarPrisma();
+  try {
+    await limpiarDatosPrueba();
+  } finally {
+    await desconectarPrisma();
+  }
 });
 
 describe('Integración HTTP: concurrencia en PostgreSQL', () => {
