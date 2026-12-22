@@ -2,6 +2,7 @@
 node_modules/
 .pnpm-store/
 
+
 # Builds (los ejecutables compilados NO se versionan, se adjuntan en release)
 dist/
 build/
@@ -40,3 +41,13 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# agentes
+.opencode/
+opencode.json
+AGENTS.md
+README-OPENCODE.md
+
+# Documentación fuente local (no versionar)
+docs/*.txt
+repomix-output.txt
