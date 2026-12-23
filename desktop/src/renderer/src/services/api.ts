@@ -1,0 +1,61 @@
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1'
+
+export type Rol = 'CIUDADANO' | 'GESTOR' | 'ADMIN'
+
+export interface Usuario {
+  id: string
+  nombre: string
+  correo: string
+  telefono: string
+  rol: Rol
+  barrioId: number | null
+  saldoPuntos: number
+  activo: boolean
+  fechaRegistro: string
+}
+
+export interface LoginResponse {
+  accessToken: string
+  refreshToken: string
+  usuario: Usuario
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+let accessToken: string | null = null
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token
+}
+
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined
+    })
+  } catch {
+    throw new ApiError('No se pudo conectar con el servidor. ¿Está encendida la API?', 0)
+  }
+
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new ApiError((data as { error?: string }).error ?? 'Error inesperado', res.status)
+  }
+  return data as T
+}
+
+export function login(correo: string, password: string): Promise<LoginResponse> {
+  return request<LoginResponse>('/auth/login', 'POST', { correo, password })
+}
