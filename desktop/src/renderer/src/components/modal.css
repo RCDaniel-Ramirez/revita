@@ -33,20 +33,26 @@
 .modal-reporte p { color: var(--carbon); }
 .modal-reporte .modal-material { color: var(--negro); font-size: 16px; font-weight: 600; }
 
-/* Campo de peso */
+/* Campos: etiqueta arriba, control abajo */
 .modal-campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
-.modal-campo input {
+.modal-campo input,
+.modal-campo select {
   padding: 10px;
   border: 1px solid var(--borde);
   border-radius: 8px;
   background: var(--blanco);
   color: var(--negro);
 }
-.modal-campo input:focus { outline: 2px solid var(--negro); outline-offset: -1px; }
+.modal-campo input:focus,
+.modal-campo select:focus { outline: 2px solid var(--negro); outline-offset: -1px; }
 .modal-campo input[aria-invalid='true'] { border-color: var(--error); }
 
+/* Dos campos en la misma fila */
+.modal-fila { display: flex; gap: 12px; }
+.modal-fila .modal-campo { flex: 1; min-width: 0; }
+
 /* Error de validación, debajo del campo */
-.modal-error-peso { color: var(--error); font-size: 13px; }
+.modal-error-campo { color: var(--error); font-size: 13px; }
 
 /* Error que devuelve la API */
 .modal-error-api {
@@ -67,7 +73,7 @@
   font-weight: 600;
 }
 
-/* Botones: Cancelar (secundario) y Registrar (lima) */
+/* Botones: secundario (blanco) y principal (lima) */
 .modal-acciones { display: flex; justify-content: flex-end; gap: 10px; }
 .modal-acciones button {
   padding: 10px 18px;

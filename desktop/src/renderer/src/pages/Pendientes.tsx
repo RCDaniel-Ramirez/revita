@@ -97,7 +97,7 @@ export default function Pendientes(): React.JSX.Element {
 
       {/* Aviso de recolección registrada */}
       {aviso && (
-        <p className="pendientes-aviso" role="status">
+        <p className="lista-aviso" role="status">
           Recolección registrada: se generaron {aviso.puntos} puntos.
         </p>
       )}

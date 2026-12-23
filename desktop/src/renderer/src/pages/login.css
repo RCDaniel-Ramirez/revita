@@ -72,8 +72,7 @@
 .login-ayuda { margin: -6px 0 10px; color: var(--carbon); font-size: 14px; }
 
 /* Campos */
-.login-form label,
-.login-campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.login-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .login-form input {
   padding: 10px;
   border: 1px solid var(--borde);
@@ -94,40 +93,6 @@
   cursor: pointer;
 }
 .login-form button:disabled { opacity: 0.6; cursor: wait; }
-
-/* Campo de contraseña: deja espacio a la derecha para el ojo */
-.login-clave { position: relative; }
-.login-clave input { width: 100%; padding-right: 44px; }
-
-/* Botón del ojo: sin fondo ni borde, dentro del campo */
-.login-form .login-ojo {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  background: none;
-  color: var(--carbon);
-}
-.login-form .login-ojo:hover { color: var(--negro); }
-
-/* Contorno visible al llegar con Tab */
-.login-form .login-ojo:focus-visible { outline: 2px solid var(--negro); outline-offset: -4px; }
-
-/* Ícono: toma el color del botón */
-.login-ojo svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
 /* Mensaje de error */
 .login-error {

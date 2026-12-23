@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import ModalUsuario from '../components/ModalUsuario'
 import { ETIQUETAS_ROL } from '../roles'
 import { listarUsuarios, ApiError, type Rol, type UsuarioPublico } from '../services/api'
 import '../assets/tabla.css'
 import './usuarios.css'
 
 const POR_PAGINA = 20
+const DURACION_AVISO_MS = 5000 // tiempo que se ve el aviso verde
 
 // Lo que se le pide a la API; '' significa "Todos"
 interface Consulta {
@@ -30,6 +32,9 @@ export default function Usuarios(): React.JSX.Element {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [consulta, setConsulta] = useState<Consulta>({ rol: '', estado: '', page: 1 })
+  const [creando, setCreando] = useState(false) // modal abierto
+  // Aviso verde con el nombre del último usuario creado
+  const [aviso, setAviso] = useState<{ nombre: string } | null>(null)
 
   // Pide la lista al abrir la pantalla y cada vez que cambia la consulta.
   // El estado solo cambia después del await ("cargando" ya empieza en true).
@@ -60,6 +65,22 @@ export default function Usuarios(): React.JSX.Element {
     }
   }, [consulta])
 
+  // El aviso verde se quita solo
+  useEffect(() => {
+    if (!aviso) return
+    const espera = window.setTimeout(() => setAviso(null), DURACION_AVISO_MS)
+    return () => window.clearTimeout(espera)
+  }, [aviso])
+
+  const cerrarModal = useCallback((): void => setCreando(false), [])
+
+  // Tras crear: cierra el modal, avisa y recarga la lista
+  function alCrear(usuario: UsuarioPublico): void {
+    cerrarModal()
+    setAviso({ nombre: usuario.nombre })
+    consultar()
+  }
+
   // Cambia filtros o página y vuelve a pedir la lista; sin cambios, solo recarga
   function consultar(cambios: Partial<Consulta> = {}): void {
     setCargando(true)
@@ -71,15 +92,18 @@ export default function Usuarios(): React.JSX.Element {
 
   return (
     <section>
-      {/* Encabezado: título y total a la izquierda, botón a la derecha */}
+      {/* Encabezado: título y total a la izquierda, botones a la derecha */}
       <header className="lista-encabezado">
         <div>
           <h1>Usuarios</h1>
           <p>{total} en total</p>
         </div>
-        <button onClick={() => consultar()} disabled={cargando}>
-          {cargando ? 'Cargando...' : 'Actualizar'}
-        </button>
+        <div className="lista-acciones">
+          <button onClick={() => setCreando(true)}>Crear usuario</button>
+          <button onClick={() => consultar()} disabled={cargando}>
+            {cargando ? 'Cargando...' : 'Actualizar'}
+          </button>
+        </div>
       </header>
 
       {/* Filtros: al cambiar uno se vuelve a la página 1 */}
@@ -110,6 +134,13 @@ export default function Usuarios(): React.JSX.Element {
           </select>
         </label>
       </div>
+
+      {/* Aviso de usuario creado */}
+      {aviso && (
+        <p className="lista-aviso" role="status">
+          Usuario creado: {aviso.nombre}.
+        </p>
+      )}
 
       {/* Mensajes: error o lista vacía */}
       {error && <div className="lista-error">{error}</div>}
@@ -173,6 +204,9 @@ export default function Usuarios(): React.JSX.Element {
           </nav>
         </>
       )}
+
+      {/* Modal para crear un gestor o administrador */}
+      {creando && <ModalUsuario onCerrar={cerrarModal} onCreado={alCrear} />}
     </section>
   )
 }
