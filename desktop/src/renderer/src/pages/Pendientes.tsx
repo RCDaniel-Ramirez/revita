@@ -17,23 +17,39 @@ export default function Pendientes(): React.JSX.Element {
   const [aviso, setAviso] = useState<{ puntos: number } | null>(null)
   const esperaCierre = useRef<number | undefined>(undefined)
 
-  const cargar = useCallback(async (): Promise<void> => {
-    setCargando(true)
-    setError('')
-    try {
-      const data = await listarPendientes()
-      setReportes(data.items)
-      setTotal(data.total)
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
-    } finally {
+  // Cada vez que este número cambia, el efecto de abajo vuelve a pedir la lista
+  const [recarga, setRecarga] = useState(0)
+
+  // Pide la lista al abrir la pantalla y en cada recarga.
+  // El estado solo cambia después del await ("cargando" ya empieza en true).
+  useEffect(() => {
+    let vigente = true // pasa a false si se sale de la pantalla o empieza otra carga
+
+    async function traerLista(): Promise<void> {
+      try {
+        const data = await listarPendientes()
+        if (!vigente) return
+        setReportes(data.items)
+        setTotal(data.total)
+      } catch (err) {
+        if (!vigente) return
+        setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      }
       setCargando(false)
     }
-  }, [])
 
-  useEffect(() => {
-    void cargar()
-  }, [cargar])
+    void traerLista()
+    return () => {
+      vigente = false
+    }
+  }, [recarga])
+
+  // Recarga (botón Actualizar y después de registrar): muestra "Cargando..." y limpia el error
+  function cargar(): void {
+    setCargando(true)
+    setError('')
+    setRecarga((n) => n + 1)
+  }
 
   // Si se sale de la pantalla, cancela el cierre pendiente
   useEffect(() => () => window.clearTimeout(esperaCierre.current), [])
@@ -54,7 +70,7 @@ export default function Pendientes(): React.JSX.Element {
       // Solo cierra este modal, por si ya se abrió el de otro reporte
       setSeleccionado((actual) => (actual?.id === reporteId ? null : actual))
       setAviso({ puntos })
-      void cargar()
+      cargar()
     }, ESPERA_CIERRE_MS)
   }
 
@@ -66,7 +82,7 @@ export default function Pendientes(): React.JSX.Element {
           <h1>Reportes pendientes</h1>
           <p>{total} por recoger</p>
         </div>
-        <button onClick={() => void cargar()} disabled={cargando}>
+        <button onClick={cargar} disabled={cargando}>
           {cargando ? 'Cargando...' : 'Actualizar'}
         </button>
       </header>
