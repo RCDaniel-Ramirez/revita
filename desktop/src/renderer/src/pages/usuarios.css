@@ -1,3 +1,8 @@
+/* En ventanas angostas usa parte del margen para que quepa la tabla */
+@media (max-width: 1000px) {
+  .usuarios { margin-inline: -20px; }
+}
+
 /* Filtros de rol y estado */
 .usuarios-filtros { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
 .usuarios-filtros label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
@@ -12,18 +17,31 @@
 .usuarios-filtros select:focus-visible { outline: 2px solid var(--negro); outline-offset: -1px; }
 
 /* Si un tramo del correo aún no cabe, se parte donde sea */
-.usuarios-correo { min-width: 120px; overflow-wrap: anywhere; }
+.usuarios-correo { min-width: 76px; overflow-wrap: anywhere; }
 
-/* Etiqueta de estado: gris si está inactivo, lima si está activo */
+/* Ocho columnas: letra y espacio lateral menores para que quepan en 900 px */
+.usuarios-tabla th,
+.usuarios-tabla td { padding-left: 3px; padding-right: 3px; }
+.usuarios-tabla td { font-size: 12px; }
+.usuarios-tabla :is(th, td):first-child { padding-left: 8px; }
+
+/* Etiqueta de estado: roja si está inactivo, lima si está activo */
 .usuarios-estado {
-  padding: 3px 8px;
+  padding: 2px 7px; /* con el borde mide igual que "Activo" */
+  border: 1px solid var(--error);
   border-radius: 999px;
-  background: var(--borde);
-  color: var(--carbon);
+  background: var(--error-suave);
+  color: var(--error);
   font-size: 12px;
   font-weight: 600;
 }
-.usuarios-estado.activo { background: var(--lima); color: var(--negro); }
+.usuarios-estado.activo { border-color: var(--lima); background: var(--lima); color: var(--negro); }
+
+/* Acciones de cada fila, en una sola línea */
+.usuarios-acciones { display: flex; gap: 8px; white-space: nowrap; }
+.usuarios-acciones button { padding: 5px 6px; font-size: 11px; }
+.usuarios-acciones button:hover:not(:disabled) { border-color: var(--carbon); }
+.usuarios-acciones .peligro:hover:not(:disabled) { border-color: var(--error); color: var(--error); }
 
 /* Paginación */
 .usuarios-paginacion {

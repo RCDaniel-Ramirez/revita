@@ -40,7 +40,7 @@ function App(): React.JSX.Element {
       onNavegar={setPantallaId}
       onCerrarSesion={cerrarSesion}
     >
-      {actual && <actual.componente />}
+      {actual && <actual.componente usuarioId={usuario.id} />}
     </Layout>
   )
 }

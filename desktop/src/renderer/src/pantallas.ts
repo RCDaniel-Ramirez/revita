@@ -7,7 +7,7 @@ export interface Pantalla {
   id: string
   etiqueta: string
   roles: Rol[] // roles que pueden verla y abrirla
-  componente: ComponentType
+  componente: ComponentType<{ usuarioId: string }> // id de quien inició sesión
 }
 
 // Pantallas de la app: para agregar una, se suma una línea aquí (y su import)

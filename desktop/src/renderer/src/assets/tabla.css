@@ -67,3 +67,18 @@
 }
 .tabla td { padding: 10px 6px; border-top: 1px solid var(--borde); font-size: 13px; vertical-align: middle; }
 .tabla tbody tr:first-child td { border-top: 0; }
+
+/* Botón pequeño de cada fila */
+.tabla-boton {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lima);
+  color: var(--negro);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabla-boton:focus-visible { outline: 2px solid var(--negro); outline-offset: 2px; }
+.tabla-boton.secundario { border: 1px solid var(--borde); background: var(--blanco); }
+.tabla-boton:disabled { opacity: 0.5; cursor: not-allowed; }

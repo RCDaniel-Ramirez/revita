@@ -136,7 +136,7 @@ export default function Pendientes(): React.JSX.Element {
                 </td>
                 <td>{new Date(r.fechaCreacion).toLocaleString('es-CO')}</td>
                 <td>
-                  <button className="pendientes-registrar" onClick={() => setSeleccionado(r)}>
+                  <button className="tabla-boton" onClick={() => setSeleccionado(r)}>
                     Registrar recolección
                   </button>
                 </td>

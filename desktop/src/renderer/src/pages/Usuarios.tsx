@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import ModalCambiarRol from '../components/ModalCambiarRol'
+import ModalConfirmar from '../components/ModalConfirmar'
 import ModalUsuario from '../components/ModalUsuario'
 import { ETIQUETAS_ROL } from '../roles'
-import { listarUsuarios, ApiError, type Rol, type UsuarioPublico } from '../services/api'
+import {
+  ApiError,
+  cambiarEstadoUsuario,
+  cambiarRolUsuario,
+  listarUsuarios,
+  type Rol,
+  type UsuarioPublico
+} from '../services/api'
 import '../assets/tabla.css'
 import './usuarios.css'
 
@@ -15,6 +24,13 @@ interface Consulta {
   page: number
 }
 
+// Modal abierto; los de rol y estado necesitan saber sobre quién actúan
+type ModalAbierto = { tipo: 'crear' } | { tipo: 'rol' | 'estado'; usuario: UsuarioPublico }
+
+interface Props {
+  usuarioId: string // quien inició sesión: no puede cambiarse a sí mismo
+}
+
 // Correo que, si no cabe, se parte después de la @
 function Correo({ correo }: { correo: string }): React.JSX.Element {
   const [nombre, dominio] = correo.split('@')
@@ -26,15 +42,15 @@ function Correo({ correo }: { correo: string }): React.JSX.Element {
   )
 }
 
-export default function Usuarios(): React.JSX.Element {
+export default function Usuarios({ usuarioId }: Props): React.JSX.Element {
   const [usuarios, setUsuarios] = useState<UsuarioPublico[]>([])
   const [total, setTotal] = useState(0)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [consulta, setConsulta] = useState<Consulta>({ rol: '', estado: '', page: 1 })
-  const [creando, setCreando] = useState(false) // modal abierto
-  // Aviso verde con el nombre del último usuario creado
-  const [aviso, setAviso] = useState<{ nombre: string } | null>(null)
+  const [modal, setModal] = useState<ModalAbierto | null>(null)
+  // Aviso verde de la última acción exitosa
+  const [aviso, setAviso] = useState<{ texto: string } | null>(null)
 
   // Pide la lista al abrir la pantalla y cada vez que cambia la consulta.
   // El estado solo cambia después del await ("cargando" ya empieza en true).
@@ -50,6 +66,12 @@ export default function Usuarios(): React.JSX.Element {
           limit: POR_PAGINA
         })
         if (!vigente) return
+        // Si la página quedó vacía tras un cambio, va a la última que exista
+        if (data.items.length === 0 && consulta.page > 1) {
+          const ultima = Math.max(1, Math.ceil(data.total / POR_PAGINA))
+          setConsulta((actual) => ({ ...actual, page: Math.min(ultima, actual.page - 1) }))
+          return
+        }
         setUsuarios(data.items)
         setTotal(data.total)
       } catch (err) {
@@ -72,13 +94,24 @@ export default function Usuarios(): React.JSX.Element {
     return () => window.clearTimeout(espera)
   }, [aviso])
 
-  const cerrarModal = useCallback((): void => setCreando(false), [])
+  const cerrarModal = useCallback((): void => setModal(null), [])
 
-  // Tras crear: cierra el modal, avisa y recarga la lista
-  function alCrear(usuario: UsuarioPublico): void {
+  // Tras una acción exitosa: cierra el modal, avisa y recarga la lista
+  function alTerminar(texto: string): void {
     cerrarModal()
-    setAviso({ nombre: usuario.nombre })
+    setAviso({ texto })
     consultar()
+  }
+
+  // Si la API falla, el error sube al modal, que lo muestra sin cerrarse
+  async function guardarRol(usuario: UsuarioPublico, rol: Rol): Promise<void> {
+    const { nombre } = await cambiarRolUsuario(usuario.id, rol)
+    alTerminar(`Rol actualizado: ${nombre}`)
+  }
+
+  async function guardarEstado(usuario: UsuarioPublico, activo: boolean): Promise<void> {
+    const { nombre } = await cambiarEstadoUsuario(usuario.id, activo)
+    alTerminar(`Cuenta ${activo ? 'activada' : 'desactivada'}: ${nombre}`)
   }
 
   // Cambia filtros o página y vuelve a pedir la lista; sin cambios, solo recarga
@@ -91,7 +124,7 @@ export default function Usuarios(): React.JSX.Element {
   const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA))
 
   return (
-    <section>
+    <section className="usuarios">
       {/* Encabezado: título y total a la izquierda, botones a la derecha */}
       <header className="lista-encabezado">
         <div>
@@ -99,7 +132,7 @@ export default function Usuarios(): React.JSX.Element {
           <p>{total} en total</p>
         </div>
         <div className="lista-acciones">
-          <button onClick={() => setCreando(true)}>Crear usuario</button>
+          <button onClick={() => setModal({ tipo: 'crear' })}>Crear usuario</button>
           <button onClick={() => consultar()} disabled={cargando}>
             {cargando ? 'Cargando...' : 'Actualizar'}
           </button>
@@ -135,10 +168,10 @@ export default function Usuarios(): React.JSX.Element {
         </label>
       </div>
 
-      {/* Aviso de usuario creado */}
+      {/* Aviso de acción exitosa */}
       {aviso && (
         <p className="lista-aviso" role="status">
-          Usuario creado: {aviso.nombre}.
+          {aviso.texto}
         </p>
       )}
 
@@ -152,7 +185,7 @@ export default function Usuarios(): React.JSX.Element {
       {/* Tabla y paginación. Con error se ocultan: los datos viejos no serían los del filtro */}
       {!error && usuarios.length > 0 && (
         <>
-          <table className="tabla">
+          <table className="tabla usuarios-tabla">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -162,6 +195,7 @@ export default function Usuarios(): React.JSX.Element {
                 <th>Estado</th>
                 <th>Puntos</th>
                 <th>Fecha de registro</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -180,6 +214,29 @@ export default function Usuarios(): React.JSX.Element {
                   </td>
                   <td>{u.saldoPuntos.toLocaleString('es-CO')}</td>
                   <td>{new Date(u.fechaRegistro).toLocaleDateString('es-CO')}</td>
+                  <td>
+                    {/* En la fila propia se deshabilitan; el servidor tampoco lo permite */}
+                    <div className="usuarios-acciones">
+                      <button
+                        className="tabla-boton secundario"
+                        onClick={() => setModal({ tipo: 'rol', usuario: u })}
+                        disabled={u.id === usuarioId}
+                        title={u.id === usuarioId ? 'No puedes cambiar tu propio rol' : undefined}
+                      >
+                        Cambiar rol
+                      </button>
+                      <button
+                        className={`tabla-boton secundario${u.activo ? ' peligro' : ''}`}
+                        onClick={() => setModal({ tipo: 'estado', usuario: u })}
+                        disabled={u.id === usuarioId}
+                        title={
+                          u.id === usuarioId ? 'No puedes desactivar tu propia cuenta' : undefined
+                        }
+                      >
+                        {u.activo ? 'Desactivar' : 'Activar'}
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -205,8 +262,34 @@ export default function Usuarios(): React.JSX.Element {
         </>
       )}
 
-      {/* Modal para crear un gestor o administrador */}
-      {creando && <ModalUsuario onCerrar={cerrarModal} onCreado={alCrear} />}
+      {/* Modales: crear, cambiar rol y activar o desactivar */}
+      {modal?.tipo === 'crear' && (
+        <ModalUsuario
+          onCerrar={cerrarModal}
+          onCreado={(u) => alTerminar(`Usuario creado: ${u.nombre}`)}
+        />
+      )}
+      {modal?.tipo === 'rol' && (
+        <ModalCambiarRol
+          usuario={modal.usuario}
+          onGuardar={(rol) => guardarRol(modal.usuario, rol)}
+          onCerrar={cerrarModal}
+        />
+      )}
+      {modal?.tipo === 'estado' && (
+        <ModalConfirmar
+          titulo={modal.usuario.activo ? 'Desactivar cuenta' : 'Activar cuenta'}
+          mensaje={
+            modal.usuario.activo
+              ? `Se cerrarán las sesiones de ${modal.usuario.nombre} y no podrá ingresar hasta que se active de nuevo.`
+              : `${modal.usuario.nombre} podrá volver a ingresar con su correo y contraseña.`
+          }
+          textoBoton={modal.usuario.activo ? 'Desactivar' : 'Activar'}
+          textoEnviando={modal.usuario.activo ? 'Desactivando...' : 'Activando...'}
+          onConfirmar={() => guardarEstado(modal.usuario, !modal.usuario.activo)}
+          onCancelar={cerrarModal}
+        />
+      )}
     </section>
   )
 }
