@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, registrarRecoleccion, urlFoto, type ReportePendiente } from '../services/api'
+import { useDialogo } from './useDialogo'
 import './modal.css'
 
 interface Props {
@@ -38,25 +39,7 @@ export default function ModalRecoleccion({
   const dialogo = useRef<HTMLDialogElement>(null)
   const campoPeso = useRef<HTMLInputElement>(null)
 
-  // Al abrir: showModal() bloquea lo de atrás y el foco va al peso.
-  // Al cerrar: close() devuelve el foco al botón que abrió el modal.
-  useLayoutEffect(() => {
-    const elemento = dialogo.current
-    elemento?.showModal()
-    campoPeso.current?.focus()
-    return () => elemento?.close()
-  }, [])
-
-  // Escape cierra el modal, salvo mientras se envía
-  useEffect(() => {
-    function alPresionar(e: KeyboardEvent): void {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      if (!enviando) onCerrar()
-    }
-    document.addEventListener('keydown', alPresionar)
-    return () => document.removeEventListener('keydown', alPresionar)
-  }, [enviando, onCerrar])
+  useDialogo(dialogo, campoPeso, enviando, onCerrar)
 
   // Valida el peso y, si está bien, registra la recolección
   async function handleSubmit(e: FormEvent): Promise<void> {
@@ -130,7 +113,7 @@ export default function ModalRecoleccion({
                 aria-describedby={errorPeso ? 'peso-error' : undefined}
               />
               {errorPeso && (
-                <p id="peso-error" className="modal-error-peso" role="alert">
+                <p id="peso-error" className="modal-error-campo" role="alert">
                   {errorPeso}
                 </p>
               )}

@@ -1,14 +1,3 @@
-/* Aviso verde de recolección registrada */
-.pendientes-aviso {
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--lima);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--lima) 25%, var(--blanco));
-  color: var(--negro);
-}
-.lista-error + .pendientes-aviso { margin-top: 16px; }
-
 /* Botón pequeño de cada fila */
 .pendientes-registrar {
   padding: 6px 8px;

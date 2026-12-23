@@ -1,6 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1'
 
 export type Rol = 'CIUDADANO' | 'GESTOR' | 'ADMIN'
+export type RolInterno = Exclude<Rol, 'CIUDADANO'>
 
 export interface UsuarioPublico {
   id: string
@@ -134,4 +135,31 @@ export function listarUsuarios(filtros: FiltrosUsuarios): Promise<ListadoUsuario
     if (valor !== undefined) params.set(clave, String(valor))
   }
   return request<ListadoUsuarios>(`/admin/usuarios?${params}`)
+}
+
+export interface NuevoUsuario {
+  nombre: string
+  correo: string
+  telefono: string
+  password: string
+  rol: RolInterno
+  barrioId?: number
+}
+
+// Crea un gestor o administrador (solo ADMIN); la API responde { usuario: {...} }.
+export async function crearUsuario(datos: NuevoUsuario): Promise<UsuarioPublico> {
+  const data = await request<{ usuario: UsuarioPublico }>('/admin/usuarios', 'POST', datos)
+  return data.usuario
+}
+
+export interface Barrio {
+  id: number
+  nombre: string
+  activo: boolean
+}
+
+// Barrios activos para los selectores (catálogo público); la API responde { items: [...] }.
+export async function listarBarriosActivos(): Promise<Barrio[]> {
+  const data = await request<{ items: Barrio[] }>('/catalogo/barrios')
+  return data.items
 }
