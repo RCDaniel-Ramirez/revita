@@ -78,15 +78,21 @@ export interface ReportePendiente {
   fechaCreacion: string
 }
 
-export interface ListadoPendientes {
-  items: ReportePendiente[]
+// Respuesta de los listados paginados
+export interface Listado<T> {
+  items: T[]
   total: number
   page: number
   limit: number
 }
 
-export function listarPendientes(page = 1, limit = 20): Promise<ListadoPendientes> {
-  return request<ListadoPendientes>(`/recolecciones/pendientes?page=${page}&limit=${limit}`)
+export interface Paginacion {
+  page: number
+  limit: number
+}
+
+export function listarPendientes(page = 1, limit = 20): Promise<Listado<ReportePendiente>> {
+  return request<Listado<ReportePendiente>>(`/recolecciones/pendientes?page=${page}&limit=${limit}`)
 }
 
 // La API entrega la foto como "/uploads/xxx.jpg"; aquí se arma la dirección completa.
@@ -114,27 +120,25 @@ export async function registrarRecoleccion(
   return data.recoleccion
 }
 
-export interface ListadoUsuarios {
-  items: UsuarioPublico[]
-  total: number
-  page: number
-  limit: number
-}
-
 export interface FiltrosUsuarios {
   rol?: Rol
   activo?: boolean
-  page: number
-  limit: number
 }
 
-// Lista de usuarios (solo ADMIN). Los filtros sin valor no se envían.
-export function listarUsuarios(filtros: FiltrosUsuarios): Promise<ListadoUsuarios> {
+// Arma "?a=1&b=2"; los filtros sin valor no se envían
+function aParametros(filtros: object): string {
   const params = new URLSearchParams()
   for (const [clave, valor] of Object.entries(filtros)) {
     if (valor !== undefined) params.set(clave, String(valor))
   }
-  return request<ListadoUsuarios>(`/admin/usuarios?${params}`)
+  return `?${params}`
+}
+
+// Lista de usuarios (solo ADMIN)
+export function listarUsuarios(
+  consulta: FiltrosUsuarios & Paginacion
+): Promise<Listado<UsuarioPublico>> {
+  return request<Listado<UsuarioPublico>>(`/admin/usuarios${aParametros(consulta)}`)
 }
 
 export interface NuevoUsuario {
@@ -174,8 +178,62 @@ export interface Barrio {
   activo: boolean
 }
 
+export interface Material extends Barrio {
+  puntosPorKilo: number
+}
+
 // Barrios activos para los selectores (catálogo público); la API responde { items: [...] }.
 export async function listarBarriosActivos(): Promise<Barrio[]> {
   const data = await request<{ items: Barrio[] }>('/catalogo/barrios')
   return data.items
+}
+
+// --- Administración de catálogos (solo ADMIN): una función por operación ---
+
+export type RecursoCatalogo = 'barrios' | 'materiales'
+export type DatosCatalogo = Record<string, string | number>
+
+export interface FiltrosCatalogo {
+  activo?: boolean
+}
+
+// Nombre con el que la API envuelve cada registro: { barrio: {...} } o { material: {...} }
+const ENVOLTURA: Record<RecursoCatalogo, string> = { barrios: 'barrio', materiales: 'material' }
+
+async function guardarCatalogo<T>(
+  recurso: RecursoCatalogo,
+  ruta: string,
+  method: 'POST' | 'PATCH',
+  datos: object
+): Promise<T> {
+  const data = await request<Record<string, T>>(`/admin/${recurso}${ruta}`, method, datos)
+  return data[ENVOLTURA[recurso]]
+}
+
+export function listarCatalogo<T>(
+  recurso: RecursoCatalogo,
+  consulta: FiltrosCatalogo & Paginacion
+): Promise<Listado<T>> {
+  return request<Listado<T>>(`/admin/${recurso}${aParametros(consulta)}`)
+}
+
+export function crearEnCatalogo<T>(recurso: RecursoCatalogo, datos: DatosCatalogo): Promise<T> {
+  return guardarCatalogo<T>(recurso, '', 'POST', datos)
+}
+
+// "datos" lleva solo los campos que cambiaron
+export function editarCatalogo<T>(
+  recurso: RecursoCatalogo,
+  id: number,
+  datos: DatosCatalogo
+): Promise<T> {
+  return guardarCatalogo<T>(recurso, `/${id}`, 'PATCH', datos)
+}
+
+export function cambiarEstadoCatalogo<T>(
+  recurso: RecursoCatalogo,
+  id: number,
+  activo: boolean
+): Promise<T> {
+  return guardarCatalogo<T>(recurso, `/${id}/estado`, 'PATCH', { activo })
 }
