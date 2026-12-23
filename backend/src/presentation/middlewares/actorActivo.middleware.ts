@@ -7,7 +7,8 @@ import { IUsuarioRepository } from '../../application/ports/IUsuarioRepository';
  *
  * Por qué: el access token es stateless y dura 15 minutos. Si un administrador
  * es degradado o desactivado, su token seguiría siendo válido hasta expirar.
- * Este middleware se aplica a todo /admin para cerrar esa ventana.
+ * Este middleware se aplica a /admin, /reportes, /recolecciones y /puntos para
+ * cerrar esa ventana en todas las rutas autenticadas sensibles.
  */
 export const crearRevalidarActorActivo = (usuarioRepo: IUsuarioRepository) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {

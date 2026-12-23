@@ -32,7 +32,7 @@ app.use(
 );
 
 // Límite de tasa global para /api/v1. El límite estricto de autenticación se
-// aplica solo a POST /auth/login y POST /auth/register (H-03).
+// aplica solo a POST /auth/login, POST /auth/register y PATCH /auth/me (H-03).
 app.use('/api/v1', rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true }));
 
 app.use(express.json({ limit: '1mb' }));
@@ -52,7 +52,7 @@ app.use('/api/v1', v1Router);
 
 // 404 uniforme en JSON para cualquier ruta inexistente (incluidas /uploads).
 app.use((_req, res) => {
-  res.status(404).json({ error: 'Recurso no encontrado.' });
+  res.status(404).json({ error: 'Ruta no encontrada.' });
 });
 
 app.use(errorHandler);

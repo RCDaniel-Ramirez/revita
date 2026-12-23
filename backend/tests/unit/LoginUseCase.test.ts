@@ -124,6 +124,20 @@ describe('LoginUseCase (RF02, RNF02, RNF04)', () => {
     expect(refreshRepo.crear).not.toHaveBeenCalled();
   });
 
+  it('rechaza con 400 una contraseña de más de 72 bytes antes de consultar o comparar', async () => {
+    const { usuarioRepo, hasher, refreshRepo, useCase } = crearDependencias(crearUsuario());
+
+    await expect(
+      useCase.execute({ correo: 'ana@correo.com', password: `a1${'😀'.repeat(18)}` }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: 'La contraseña no puede superar 72 bytes.',
+    });
+    expect(usuarioRepo.buscarPorCorreo).not.toHaveBeenCalled();
+    expect(hasher.compare).not.toHaveBeenCalled();
+    expect(refreshRepo.crear).not.toHaveBeenCalled();
+  });
+
   it('rechaza con 403 una cuenta desactivada aunque la contraseña sea correcta', async () => {
     const { refreshRepo, useCase } = crearDependencias(crearUsuario(false));
 

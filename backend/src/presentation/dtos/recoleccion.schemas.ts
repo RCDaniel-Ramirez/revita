@@ -1,13 +1,7 @@
 import { z } from 'zod';
+import { uuidSchema } from './comun.schemas';
 
 /** Esquemas de entrada del módulo de recolecciones (RF11, RF13). */
-
-const uuidSchema = z
-  .string()
-  .regex(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    'El identificador del reporte no es válido.',
-  );
 
 export const registrarRecoleccionSchema = z.strictObject({
   reporteId: uuidSchema,

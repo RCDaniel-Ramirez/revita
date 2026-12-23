@@ -17,6 +17,8 @@ export interface LoginOutput {
   usuario: UsuarioPublico;
 }
 
+const MAX_PASSWORD_BYTES = 72;
+
 /**
  * Hash bcrypt señuelo (coste 12, igual que BcryptHasher). Se compara contra él
  * cuando el correo no existe para que el tiempo de respuesta sea similar al de
@@ -39,6 +41,12 @@ export class LoginUseCase {
   ) {}
 
   async execute(input: LoginInput): Promise<LoginOutput> {
+    // bcrypt ignora en silencio lo que exceda 72 bytes: se rechaza antes de
+    // comparar para que dos contraseñas con el mismo prefijo no sean equivalentes.
+    if (Buffer.byteLength(input.password, 'utf8') > MAX_PASSWORD_BYTES) {
+      throw new DomainError('La contraseña no puede superar 72 bytes.', 400);
+    }
+
     const usuario = await this.usuarioRepo.buscarPorCorreo(normalizarCorreo(input.correo));
 
     if (!usuario) {
