@@ -2,7 +2,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1'
 
 export type Rol = 'CIUDADANO' | 'GESTOR' | 'ADMIN'
 
-export interface Usuario {
+export interface UsuarioPublico {
   id: string
   nombre: string
   correo: string
@@ -13,6 +13,9 @@ export interface Usuario {
   activo: boolean
   fechaRegistro: string
 }
+
+// El usuario de la sesión tiene los mismos datos
+export type Usuario = UsuarioPublico
 
 export interface LoginResponse {
   accessToken: string
@@ -108,4 +111,27 @@ export async function registrarRecoleccion(
     pesoKg
   })
   return data.recoleccion
+}
+
+export interface ListadoUsuarios {
+  items: UsuarioPublico[]
+  total: number
+  page: number
+  limit: number
+}
+
+export interface FiltrosUsuarios {
+  rol?: Rol
+  activo?: boolean
+  page: number
+  limit: number
+}
+
+// Lista de usuarios (solo ADMIN). Los filtros sin valor no se envían.
+export function listarUsuarios(filtros: FiltrosUsuarios): Promise<ListadoUsuarios> {
+  const params = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(filtros)) {
+    if (valor !== undefined) params.set(clave, String(valor))
+  }
+  return request<ListadoUsuarios>(`/admin/usuarios?${params}`)
 }

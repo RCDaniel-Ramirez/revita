@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ModalRecoleccion from '../components/ModalRecoleccion'
 import { listarPendientes, urlFoto, ApiError, type ReportePendiente } from '../services/api'
+import '../assets/tabla.css'
 import './pendientes.css'
 
 const ESPERA_CIERRE_MS = 1500 // tiempo para leer el "Listo" del modal
@@ -77,7 +78,7 @@ export default function Pendientes(): React.JSX.Element {
   return (
     <section>
       {/* Encabezado: título y total a la izquierda, botón a la derecha */}
-      <header className="pendientes-encabezado">
+      <header className="lista-encabezado">
         <div>
           <h1>Reportes pendientes</h1>
           <p>{total} por recoger</p>
@@ -88,10 +89,10 @@ export default function Pendientes(): React.JSX.Element {
       </header>
 
       {/* Mensajes: error o lista vacía */}
-      {error && <div className="pendientes-error">{error}</div>}
+      {error && <div className="lista-error">{error}</div>}
 
       {!error && !cargando && reportes.length === 0 && (
-        <p className="pendientes-vacio">No hay reportes pendientes por ahora.</p>
+        <p className="lista-vacio">No hay reportes pendientes por ahora.</p>
       )}
 
       {/* Aviso de recolección registrada */}
@@ -103,7 +104,7 @@ export default function Pendientes(): React.JSX.Element {
 
       {/* Tabla de reportes */}
       {reportes.length > 0 && (
-        <table className="pendientes-tabla">
+        <table className="tabla">
           <thead>
             <tr>
               <th>Foto</th>
@@ -119,7 +120,11 @@ export default function Pendientes(): React.JSX.Element {
             {reportes.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <img src={urlFoto(r.fotoUrl)} alt={`Reporte de ${r.materialNombre}`} />
+                  <img
+                    className="pendientes-foto"
+                    src={urlFoto(r.fotoUrl)}
+                    alt={`Reporte de ${r.materialNombre}`}
+                  />
                 </td>
                 <td>{r.materialNombre}</td>
                 <td>{r.barrioNombre}</td>
