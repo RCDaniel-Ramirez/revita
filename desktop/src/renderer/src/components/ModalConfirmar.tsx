@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { ApiError } from '../services/api'
 import { useDialogo } from './useDialogo'
 import './modal.css'
@@ -11,6 +11,7 @@ interface Props {
   onConfirmar: () => Promise<void> // si falla, el error se muestra aquí mismo
   onCancelar: () => void
   bloqueado?: boolean // impide confirmar (por ejemplo, si no hay cambios)
+  validar?: () => boolean // revisa los campos antes de enviar
   primerCampo?: RefObject<HTMLElement | null> // recibe el foco; si falta, va a Cancelar
   children?: ReactNode // campos extra
 }
@@ -24,6 +25,7 @@ export default function ModalConfirmar({
   onConfirmar,
   onCancelar,
   bloqueado = false,
+  validar,
   primerCampo,
   children
 }: Props): React.JSX.Element {
@@ -32,12 +34,20 @@ export default function ModalConfirmar({
   const dialogo = useRef<HTMLDialogElement>(null)
   const botonCancelar = useRef<HTMLButtonElement>(null)
 
-  useDialogo(dialogo, primerCampo ?? botonCancelar, enviando, onCancelar)
+  const conFoco = primerCampo ?? botonCancelar
+
+  useDialogo(dialogo, conFoco, enviando, onCancelar)
+
+  // Al enviar se deshabilita todo y se pierde el foco: si falla, lo devuelve
+  useEffect(() => {
+    if (errorApi) conFoco.current?.focus()
+  }, [errorApi, conFoco])
 
   async function handleSubmit(e: FormEvent): Promise<void> {
     e.preventDefault()
     if (enviando || bloqueado) return
     setErrorApi('')
+    if (validar && !validar()) return
     setEnviando(true)
     try {
       await onConfirmar()
