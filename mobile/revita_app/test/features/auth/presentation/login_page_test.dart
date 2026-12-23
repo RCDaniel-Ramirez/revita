@@ -58,7 +58,7 @@ Widget _buildPage(AuthRepository repository) {
   return BlocProvider(
     create: (_) => LoginCubit(LoginUseCase(repository)),
     child: MaterialApp(
-      home: const LoginPage(isMockMode: true),
+      home: const LoginPage(useDemoFallback: true),
       routes: {
         AppRoutes.reports: (_) =>
             const Scaffold(body: Text('Mis reportes de prueba')),
@@ -87,4 +87,7 @@ class _FakeAuthRepository implements AuthRepository {
       refreshToken: 'refresh-token',
     );
   }
+
+  @override
+  Future<void> logout() async {}
 }

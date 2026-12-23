@@ -6,9 +6,9 @@ import 'package:revita_app/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:revita_app/features/auth/presentation/cubit/login_state.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({this.isMockMode = false, super.key});
+  const LoginPage({this.useDemoFallback = false, super.key});
 
-  final bool isMockMode;
+  final bool useDemoFallback;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -16,9 +16,20 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'demo@revita.co');
-  final _passwordController = TextEditingController(text: 'Revita123*');
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(
+      text: widget.useDemoFallback ? 'demo@revita.co' : '',
+    );
+    _passwordController = TextEditingController(
+      text: widget.useDemoFallback ? 'Revita123*' : '',
+    );
+  }
 
   @override
   void dispose() {
@@ -61,7 +72,7 @@ class _LoginPageState extends State<LoginPage> {
                       emailController: _emailController,
                       passwordController: _passwordController,
                       obscurePassword: _obscurePassword,
-                      isMockMode: widget.isMockMode,
+                      useDemoFallback: widget.useDemoFallback,
                       onTogglePassword: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
@@ -145,7 +156,7 @@ class _LoginCard extends StatelessWidget {
     required this.emailController,
     required this.passwordController,
     required this.obscurePassword,
-    required this.isMockMode,
+    required this.useDemoFallback,
     required this.onTogglePassword,
     required this.onSubmit,
     required this.onForgotPassword,
@@ -156,7 +167,7 @@ class _LoginCard extends StatelessWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final bool obscurePassword;
-  final bool isMockMode;
+  final bool useDemoFallback;
   final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
   final VoidCallback onForgotPassword;
@@ -197,7 +208,7 @@ class _LoginCard extends StatelessWidget {
               'Inicia sesión para seguir sumando por tu barrio.',
               style: TextStyle(color: Color(0xFF68736A), height: 1.45),
             ),
-            if (isMockMode) ...[
+            if (useDemoFallback) ...[
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -209,7 +220,7 @@ class _LoginCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
-                  'Modo demostración: acceso local sin conexión al servidor.',
+                  'Respaldo demo habilitado: solo se usa si la API no responde.',
                   style: TextStyle(color: Color(0xFF4C651F), fontSize: 12),
                 ),
               ),

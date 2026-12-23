@@ -1,35 +1,31 @@
-enum ReportStatus { pendiente, enRecoleccion, recolectado }
-
-extension ReportStatusLabel on ReportStatus {
-  String get label => switch (this) {
-    ReportStatus.pendiente => 'Pendiente',
-    ReportStatus.enRecoleccion => 'En recolección',
-    ReportStatus.recolectado => 'Recolectado',
-  };
-}
+import 'package:revita_app/features/reports/domain/entities/report_status.dart';
 
 class MaterialReport {
   const MaterialReport({
     required this.id,
+    required this.materialId,
     required this.material,
+    required this.barrioId,
     required this.barrio,
-    required this.lat,
-    required this.lng,
     required this.estado,
-    required this.puntos,
     required this.fecha,
-    this.foto,
+    this.descripcion,
+    this.latitud,
+    this.longitud,
+    this.fotoUrl,
   });
 
   final String id;
+  final int materialId;
   final String material;
+  final int barrioId;
   final String barrio;
-  final double lat;
-  final double lng;
+  final String? descripcion;
+  final double? latitud;
+  final double? longitud;
   final ReportStatus estado;
-  final int puntos;
   final DateTime fecha;
-  final String? foto;
+  final String? fotoUrl;
 
-  int get puntosGanados => estado == ReportStatus.recolectado ? puntos : 0;
+  bool get puedeCancelar => estado == ReportStatus.pendiente;
 }

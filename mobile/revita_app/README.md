@@ -1,29 +1,34 @@
 # ReVita móvil
 
-Aplicación Flutter con el módulo de inicio de sesión organizado por capas.
-El dominio no depende de Flutter ni de Dio.
+Aplicación Flutter con Clean Architecture (`domain`, `data`, `presentation`).
+La URL por defecto de la API v1 es `http://localhost:3000/api/v1`.
 
-## Inicio de sesión
-
-Sin `API_BASE_URL`, la app muestra el modo demostración y acepta cualquier
-correo válido y contraseña no vacía usando una sesión local simulada. No
-conecta al backend en ese modo.
-
-Para conectar el backend, inicia el servicio y ejecuta Flutter con la URL base
-de la API v1, por ejemplo:
+## Ejecutar contra el backend
 
 ```powershell
 flutter pub get
+flutter run -d chrome --web-port 5000 `
+  --dart-define=API_BASE_URL=http://localhost:3000/api/v1
+```
+
+Para Chrome, autoriza `http://localhost:5000` en `CORS_ORIGINS` del backend.
+En un emulador Android, `localhost` es el propio emulador; cuando se agregue
+el target nativo Android, usa `http://10.0.2.2:3000/api/v1` como
+`API_BASE_URL`:
+
+```powershell
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 
-Usa `http://localhost:3000/api/v1` para un cliente de escritorio/web que se
-ejecute en el mismo equipo del backend. En un emulador Android, `10.0.2.2`
-apunta al equipo anfitrión.
+Este checkout no incluye actualmente los directorios `android/` ni `ios/`;
+la ejecución nativa requiere generar esos targets y configurar permisos de
+ubicación. La integración Web sí está incluida.
 
-Los tokens se guardan mediante `SecureStorage`; la implementación actual es
-en memoria para desarrollo y se vacía al cerrar la app. Para persistencia en
-producción, debe conectarse una implementación segura del sistema operativo.
+El respaldo de credenciales demo está desactivado por defecto. Solo se habilita
+explícitamente con `--dart-define=USE_DEMO_FALLBACK=true`; acepta
+`demo@revita.co` / `Revita123*` únicamente si la API no responde, nunca cuando
+el backend devuelve un error HTTP.
 
-Las rutas `/reports` y `/reports/new` están reservadas en el router; sus
-pantallas aún no forman parte de esta entrega.
+La sesión se guarda con `flutter_secure_storage`. Reportes, materiales, barrios
+y saldo de puntos se consultan desde la API. Crear un reporte requiere foto;
+la ubicación GPS es opcional.

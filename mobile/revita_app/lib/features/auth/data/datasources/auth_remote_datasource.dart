@@ -4,25 +4,18 @@ import 'package:revita_app/core/network/api_client.dart';
 import 'package:revita_app/features/auth/data/models/user_session_model.dart';
 
 class AuthRemoteDataSource {
-  const AuthRemoteDataSource({required this.apiClient, required this.useMock});
+  const AuthRemoteDataSource({
+    required this.apiClient,
+    required this.useDemoFallback,
+  });
 
   final ApiClient apiClient;
-  final bool useMock;
+  final bool useDemoFallback;
 
   Future<UserSessionModel> login({
     required String email,
     required String password,
   }) async {
-    if (useMock) {
-      if (email.trim().toLowerCase() != 'demo@revita.co' ||
-          password != 'Revita123*') {
-        throw const Failure(
-          'Credenciales incorrectas. Usa las credenciales de demostración.',
-        );
-      }
-      return _mockSession(email);
-    }
-
     try {
       final response = await apiClient.dio.post<Map<String, dynamic>>(
         'auth/login',
@@ -34,16 +27,33 @@ class AuthRemoteDataSource {
       }
       return UserSessionModel.fromJson(data);
     } on DioException catch (error) {
-      final responseData = error.response?.data;
-      final message = responseData is Map<String, dynamic>
-          ? responseData['error']
-          : null;
-      throw Failure(
-        message is String && message.isNotEmpty ? message : 'No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.',
-        code: error.response?.statusCode,
+      if (useDemoFallback &&
+          error.response == null &&
+          email.trim().toLowerCase() == 'demo@revita.co' &&
+          password == 'Revita123*') {
+        return _mockSession(email);
+      }
+      throw Failure.fromDioException(
+        error,
+        fallbackMessage: 'No fue posible iniciar sesión. Verifica tus datos e inténtalo de nuevo.',
       );
     } on FormatException catch (error) {
       throw Failure(error.message);
+    }
+  }
+
+  Future<void> logout({required String refreshToken}) async {
+    try {
+      await apiClient.dio.post<void>(
+        'auth/logout',
+        data: {'refreshToken': refreshToken},
+        options: Options(extra: const {ApiClient.skipAuthRefresh: true}),
+      );
+    } on DioException catch (error) {
+      throw Failure.fromDioException(
+        error,
+        fallbackMessage: 'No fue posible cerrar la sesión en el servidor.',
+      );
     }
   }
 

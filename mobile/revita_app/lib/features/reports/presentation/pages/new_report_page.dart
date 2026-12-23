@@ -1,46 +1,59 @@
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:revita_app/app/app_colors.dart';
 import 'package:revita_app/app/router.dart';
-import 'package:revita_app/features/reports/domain/entities/material_report.dart';
+import 'package:revita_app/core/error/failure.dart';
+import 'package:revita_app/features/reports/domain/entities/create_material_report.dart';
+import 'package:revita_app/features/reports/domain/entities/material_option.dart';
+import 'package:revita_app/features/reports/domain/entities/points_summary.dart';
 import 'package:revita_app/features/reports/domain/usecases/create_material_report_usecase.dart';
-import 'package:revita_app/features/reports/domain/usecases/get_material_reports_usecase.dart';
+import 'package:revita_app/features/reports/domain/usecases/get_materials_usecase.dart';
+import 'package:revita_app/features/reports/domain/usecases/get_points_usecase.dart';
 import 'package:revita_app/features/reports/presentation/widgets/reports_bottom_navigation.dart';
 
 class NewReportPage extends StatefulWidget {
   const NewReportPage({
     required this.createReport,
-    required this.getReports,
+    required this.getMaterials,
+    required this.getPoints,
     super.key,
   });
 
   final CreateMaterialReportUseCase createReport;
-  final GetMaterialReportsUseCase getReports;
+  final GetMaterialsUseCase getMaterials;
+  final GetPointsUseCase getPoints;
 
   @override
   State<NewReportPage> createState() => _NewReportPageState();
 }
 
 class _NewReportPageState extends State<NewReportPage> {
-  static const _materials = ['Plástico', 'Vidrio', 'Cartón', 'Metal'];
-
   final _formKey = GlobalKey<FormState>();
-  final _neighborhoodController = TextEditingController(text: 'Barrio Centro');
-  String? _selectedMaterial = 'Plástico';
-  double _latitude = 4.7110;
-  double _longitude = -74.0721;
+  final _descriptionController = TextEditingController();
+  final _imagePicker = ImagePicker();
+  late Future<List<MaterialOption>> _materialsFuture;
+  int? _selectedMaterialId;
+  Uint8List? _photoBytes;
+  String? _photoFileName;
+  double? _latitude;
+  double? _longitude;
   bool _isSubmitting = false;
-  int _earnedPoints = 0;
-
-  @override
-  void dispose() {
-    _neighborhoodController.dispose();
-    super.dispose();
-  }
+  bool _isLocating = false;
+  int _pointsBalance = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadEarnedPoints();
+    _materialsFuture = widget.getMaterials();
+    _loadPoints();
+  }
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
   }
 
   @override
@@ -76,9 +89,9 @@ class _NewReportPageState extends State<NewReportPage> {
                         color: ReVitaColors.lime,
                         borderRadius: BorderRadius.circular(99),
                       ),
-                      child: const Text(
-                        '120 pts',
-                        style: TextStyle(
+                      child: Text(
+                        '$_pointsBalance pts',
+                        style: const TextStyle(
                           color: ReVitaColors.ink,
                           fontWeight: FontWeight.w700,
                         ),
@@ -87,19 +100,7 @@ class _NewReportPageState extends State<NewReportPage> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                _PhotoPlaceholder(
-                  onTap: () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'La captura de foto estará disponible próximamente. Puedes enviar el reporte sin foto.',
-                          ),
-                        ),
-                      );
-                  },
-                ),
+                _PhotoCard(photoBytes: _photoBytes, onTap: _pickImage),
                 const SizedBox(height: 24),
                 const Text(
                   '¿Qué material es?',
@@ -110,40 +111,10 @@ class _NewReportPageState extends State<NewReportPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final material in _materials)
-                      ChoiceChip(
-                        label: Text(material),
-                        selected: _selectedMaterial == material,
-                        onSelected: (_) =>
-                            setState(() => _selectedMaterial = material),
-                        selectedColor: const Color(0xFF347C3C),
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          color: _selectedMaterial == material
-                              ? Colors.white
-                              : ReVitaColors.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        side: BorderSide(
-                          color: _selectedMaterial == material
-                              ? const Color(0xFF347C3C)
-                              : const Color(0xFFD7DED5),
-                        ),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                      ),
-                  ],
-                ),
+                _buildMaterialSelector(),
                 const SizedBox(height: 22),
                 const Text(
-                  'Barrio',
+                  'Descripción (opcional)',
                   style: TextStyle(
                     color: ReVitaColors.ink,
                     fontSize: 15,
@@ -152,20 +123,22 @@ class _NewReportPageState extends State<NewReportPage> {
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
-                  controller: _neighborhoodController,
-                  textCapitalization: TextCapitalization.words,
+                  controller: _descriptionController,
+                  maxLength: 500,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    hintText: 'Ej. Barrio Centro',
-                    prefixIcon: Icon(Icons.location_city_outlined),
+                    hintText: 'Agrega detalles del material',
+                    prefixIcon: Icon(Icons.notes_outlined),
+                    alignLabelWithHint: true,
                   ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Ingresa el barrio del reporte.'
-                      : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 _LocationCard(
                   latitude: _latitude,
                   longitude: _longitude,
+                  isLocating: _isLocating,
+                  onLocate: _captureLocation,
                   onEdit: _editLocation,
                 ),
                 const SizedBox(height: 14),
@@ -238,7 +211,7 @@ class _NewReportPageState extends State<NewReportPage> {
             ),
             ReportsBottomNavigation(
               selectedIndex: 0,
-              totalPoints: _earnedPoints,
+              onPointsSelected: _showPoints,
               onDestinationSelected: (index) {
                 if (index == 1) _returnToReports();
               },
@@ -249,15 +222,166 @@ class _NewReportPageState extends State<NewReportPage> {
     );
   }
 
+  Widget _buildMaterialSelector() => FutureBuilder<List<MaterialOption>>(
+    future: _materialsFuture,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        final error = snapshot.error;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              error is Failure
+                  ? error.message
+                  : 'No pudimos cargar los materiales.',
+            ),
+            TextButton.icon(
+              onPressed: () {
+                setState(() => _materialsFuture = widget.getMaterials());
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Intentar de nuevo'),
+            ),
+          ],
+        );
+      }
+
+      final materials = snapshot.data ?? const <MaterialOption>[];
+      if (materials.isEmpty) {
+        return const Text('No hay materiales activos disponibles.');
+      }
+      final selectedId = _selectedMaterialId ?? materials.first.id;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final material in materials)
+            ChoiceChip(
+              label: Text(
+                '${material.nombre} · ${material.puntosPorKilo} pts/kg',
+              ),
+              selected: selectedId == material.id,
+              onSelected: (_) =>
+                  setState(() => _selectedMaterialId = material.id),
+              selectedColor: const Color(0xFF347C3C),
+              backgroundColor: Colors.white,
+              labelStyle: TextStyle(
+                color: selectedId == material.id
+                    ? Colors.white
+                    : ReVitaColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+              side: BorderSide(
+                color: selectedId == material.id
+                    ? const Color(0xFF347C3C)
+                    : const Color(0xFFD7DED5),
+              ),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            ),
+        ],
+      );
+    },
+  );
+
+  Future<void> _pickImage() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tomar fotografía'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Elegir de la galería'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    try {
+      final photo = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+      );
+      if (photo == null) return;
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty) {
+        _showMessage('No se pudo leer la fotografía seleccionada.');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _photoBytes = bytes;
+        _photoFileName = photo.name.isEmpty ? 'foto.jpg' : photo.name;
+      });
+    } on PlatformException {
+      if (mounted) {
+        _showMessage('No se pudo abrir la cámara o galería.');
+      }
+    } on Exception {
+      if (mounted) {
+        _showMessage('No se pudo leer la fotografía seleccionada.');
+      }
+    }
+  }
+
+  Future<void> _captureLocation() async {
+    setState(() => _isLocating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const Failure('Activa los servicios de ubicación para usar GPS.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const Failure(
+          'No se concedió permiso para acceder a la ubicación.',
+        );
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+      });
+    } on Failure catch (failure) {
+      if (mounted) _showMessage(failure.message);
+    } on Exception {
+      if (mounted) {
+        _showMessage('No fue posible obtener la ubicación actual.');
+      }
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
   Future<void> _editLocation() async {
     final latitudeController = TextEditingController(
-      text: _latitude.toStringAsFixed(4),
+      text: _latitude?.toStringAsFixed(6) ?? '',
     );
     final longitudeController = TextEditingController(
-      text: _longitude.toStringAsFixed(4),
+      text: _longitude?.toStringAsFixed(6) ?? '',
     );
     try {
-      final location = await showDialog<(double, double)>(
+      final location = await showDialog<(double?, double?)>(
         context: context,
         builder: (dialogContext) {
           String? errorMessage;
@@ -298,6 +422,11 @@ class _NewReportPageState extends State<NewReportPage> {
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   child: const Text('Cancelar'),
                 ),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(dialogContext).pop((null, null)),
+                  child: const Text('Quitar ubicación'),
+                ),
                 ElevatedButton(
                   onPressed: () {
                     final latitude = _parseCoordinate(latitudeController.text);
@@ -336,40 +465,69 @@ class _NewReportPageState extends State<NewReportPage> {
     }
   }
 
-  Future<void> _loadEarnedPoints() async {
-    final reports = await widget.getReports();
-    if (!mounted) return;
-    setState(() {
-      _earnedPoints = reports.fold<int>(
-        0,
-        (total, report) => total + report.puntosGanados,
+  Future<void> _loadPoints() async {
+    try {
+      final points = await widget.getPoints();
+      if (mounted) setState(() => _pointsBalance = points.balance);
+    } on Failure catch (failure) {
+      if (mounted) _showMessage(failure.message);
+    }
+  }
+
+  Future<void> _showPoints() async {
+    try {
+      final points = await widget.getPoints();
+      if (!mounted) return;
+      setState(() => _pointsBalance = points.balance);
+      await showDialog<void>(
+        context: context,
+        builder: (context) => _PointsDialog(points: points),
       );
-    });
+    } on Failure catch (failure) {
+      if (mounted) _showMessage(failure.message);
+    }
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final material = _selectedMaterial;
-    if (material == null) return;
-
+    final photoBytes = _photoBytes;
+    final photoFileName = _photoFileName;
+    if (photoBytes == null || photoFileName == null) {
+      _showMessage('Agrega una fotografía del material para continuar.');
+      return;
+    }
     setState(() => _isSubmitting = true);
     try {
+      final materials = await _materialsFuture;
+      if (!mounted) return;
+      if (materials.isEmpty) {
+        throw const Failure('No hay materiales activos disponibles.');
+      }
+      final materialId = _selectedMaterialId ?? materials.first.id;
       await widget.createReport(
-        MaterialReport(
-          id: 'report-${DateTime.now().microsecondsSinceEpoch}',
-          material: material,
-          barrio: _neighborhoodController.text.trim(),
-          lat: _latitude,
-          lng: _longitude,
-          estado: ReportStatus.pendiente,
-          puntos: 120,
-          fecha: DateTime.now(),
+        CreateMaterialReport(
+          materialId: materialId,
+          photoBytes: photoBytes,
+          photoFileName: photoFileName,
+          descripcion: _descriptionController.text.trim().isEmpty
+              ? null
+              : _descriptionController.text.trim(),
+          latitud: _latitude,
+          longitud: _longitude,
         ),
       );
       if (mounted) _returnToReports();
+    } on Failure catch (failure) {
+      if (mounted) _showMessage(failure.message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _returnToReports() {
@@ -390,9 +548,10 @@ class _NewReportPageState extends State<NewReportPage> {
       double.tryParse(value.trim().replaceAll(',', '.'));
 }
 
-class _PhotoPlaceholder extends StatelessWidget {
-  const _PhotoPlaceholder({required this.onTap});
+class _PhotoCard extends StatelessWidget {
+  const _PhotoCard({required this.photoBytes, required this.onTap});
 
+  final Uint8List? photoBytes;
   final VoidCallback onTap;
 
   @override
@@ -410,30 +569,54 @@ class _PhotoPlaceholder extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: const Color(0xFF4B8750), width: 1.5),
           ),
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.photo_camera_outlined,
-                size: 42,
-                color: Color(0xFF347C3C),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Tomar foto del material',
-                style: TextStyle(
-                  color: Color(0xFF286832),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+          clipBehavior: Clip.antiAlias,
+          child: photoBytes == null
+              ? const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.photo_camera_outlined,
+                      size: 42,
+                      color: Color(0xFF347C3C),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Agregar foto del material',
+                      style: TextStyle(
+                        color: Color(0xFF286832),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Obligatoria para enviar el reporte',
+                      style: TextStyle(color: Color(0xFF68736A), fontSize: 12),
+                    ),
+                  ],
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.memory(photoBytes!, fit: BoxFit.cover),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        color: Colors.black54,
+                        child: const Text(
+                          'Toca para cambiar la fotografía',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Opcional',
-                style: TextStyle(color: Color(0xFF68736A), fontSize: 12),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -444,15 +627,20 @@ class _LocationCard extends StatelessWidget {
   const _LocationCard({
     required this.latitude,
     required this.longitude,
+    required this.isLocating,
+    required this.onLocate,
     required this.onEdit,
   });
 
-  final double latitude;
-  final double longitude;
+  final double? latitude;
+  final double? longitude;
+  final bool isLocating;
+  final VoidCallback onLocate;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
+    final hasCoordinates = latitude != null && longitude != null;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
       decoration: BoxDecoration(
@@ -472,9 +660,11 @@ class _LocationCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Ubicación detectada por GPS',
-                  style: TextStyle(
+                Text(
+                  hasCoordinates
+                      ? 'Ubicación del reporte'
+                      : 'Ubicación opcional',
+                  style: const TextStyle(
                     color: ReVitaColors.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -482,14 +672,29 @@ class _LocationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}',
+                  hasCoordinates
+                      ? '${latitude!.toStringAsFixed(4)}, '
+                            '${longitude!.toStringAsFixed(4)}'
+                      : 'Captura GPS o agrega coordenadas',
                   style: const TextStyle(
                     color: Color(0xFF68736A),
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ],
             ),
+          ),
+          IconButton(
+            onPressed: isLocating ? null : onLocate,
+            tooltip: 'Usar GPS',
+            icon: isLocating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location_outlined, size: 19),
+            color: const Color(0xFF4B8750),
           ),
           IconButton(
             onPressed: onEdit,
@@ -501,4 +706,26 @@ class _LocationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PointsDialog extends StatelessWidget {
+  const _PointsDialog({required this.points});
+
+  final PointsSummary points;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tus puntos'),
+    content: Text(
+      points.isFallback
+          ? 'El servidor no devolvió saldo; mostrando 0 puntos por ahora.'
+          : 'Tienes ${points.balance} puntos disponibles.',
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Entendido'),
+      ),
+    ],
+  );
 }
