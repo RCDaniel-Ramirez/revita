@@ -20,6 +20,7 @@ export interface ConfigCatalogo<T> {
   recurso: RecursoCatalogo // las funciones de la API se eligen con este nombre
   titulo: string
   singular: string // en minúscula: "barrio"
+  femenino?: boolean // para los avisos: "creada" en vez de "creado"
   columnas: { titulo: string; valor: (elemento: T) => ReactNode }[]
   campos: CampoCatalogo<T>[]
   avisoDesactivar: string // qué pasa al desactivar
@@ -36,7 +37,7 @@ export default function CatalogoAdmin<T extends Barrio>({
 }: {
   config: ConfigCatalogo<T>
 }): React.JSX.Element {
-  const { recurso, titulo, singular, columnas, campos, avisoDesactivar } = config
+  const { recurso, titulo, singular, femenino, columnas, campos, avisoDesactivar } = config
   const pedir = useCallback(
     (consulta: FiltrosCatalogo & Paginacion) => listarCatalogo<T>(recurso, consulta),
     [recurso]
@@ -45,25 +46,26 @@ export default function CatalogoAdmin<T extends Barrio>({
   const [modal, setModal] = useState<ModalAbierto<T> | null>(null)
   const cerrarModal = useCallback((): void => setModal(null), [])
 
-  // Tras una acción exitosa: cierra el modal, avisa y recarga la lista
+  // Tras una acción exitosa: cierra el modal, avisa y recarga la lista.
+  // "accion" llega sin la última letra ("cread"), que depende del género
   function alTerminar(accion: string, { nombre }: T): void {
     cerrarModal()
     const inicio = singular[0].toUpperCase() + singular.slice(1)
-    listado.avisarYRecargar(`${inicio} ${accion}: ${nombre}`)
+    listado.avisarYRecargar(`${inicio} ${accion}${femenino ? 'a' : 'o'}: ${nombre}`)
   }
 
   // Si la API falla, el error sube al modal, que lo muestra sin cerrarse
   async function crear(datos: DatosCatalogo): Promise<void> {
-    alTerminar('creado', await crearEnCatalogo<T>(recurso, datos))
+    alTerminar('cread', await crearEnCatalogo<T>(recurso, datos))
   }
 
   async function editar(id: number, datos: DatosCatalogo): Promise<void> {
-    alTerminar('actualizado', await editarCatalogo<T>(recurso, id, datos))
+    alTerminar('actualizad', await editarCatalogo<T>(recurso, id, datos))
   }
 
   async function cambiarEstado({ id, activo }: T): Promise<void> {
     const actualizado = await cambiarEstadoCatalogo<T>(recurso, id, !activo)
-    alTerminar(activo ? 'desactivado' : 'activado', actualizado)
+    alTerminar(activo ? 'desactivad' : 'activad', actualizado)
   }
 
   return (

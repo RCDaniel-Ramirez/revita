@@ -46,6 +46,7 @@
 /* Campos: etiqueta arriba, control abajo */
 .modal-campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .modal-campo input,
+.modal-campo textarea,
 .modal-campo select {
   padding: 10px;
   border: 1px solid var(--borde);
@@ -53,9 +54,12 @@
   background: var(--blanco);
   color: var(--negro);
 }
+.modal-campo textarea { font: inherit; resize: vertical; }
 .modal-campo input:focus,
+.modal-campo textarea:focus,
 .modal-campo select:focus { outline: 2px solid var(--negro); outline-offset: -1px; }
-.modal-campo input[aria-invalid='true'] { border-color: var(--error); }
+.modal-campo input[aria-invalid='true'],
+.modal-campo textarea[aria-invalid='true'] { border-color: var(--error); }
 
 /* Dos campos en la misma fila */
 .modal-fila { display: flex; gap: 12px; }

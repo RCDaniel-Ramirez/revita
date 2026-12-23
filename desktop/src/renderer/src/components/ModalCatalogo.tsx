@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import type { Barrio, DatosCatalogo } from '../services/api'
 import ModalConfirmar from './ModalConfirmar'
 
 export interface CampoCatalogo<T> {
   clave: Exclude<keyof T, 'id' | 'activo'> & string
   etiqueta: string
-  tipo: 'texto' | 'entero'
+  tipo: 'texto' | 'parrafo' | 'entero' // "parrafo" es un cuadro de varias líneas
   maximo: number // caracteres si es texto, valor si es entero
+  opcional?: boolean // puede quedar vacío (solo textos)
   notaEdicion?: string // aclaración que se muestra solo al editar
 }
 
@@ -19,13 +20,13 @@ interface Props<T> {
 }
 
 // Mismas reglas que el backend; '' significa que el campo es válido
-function errorDeCampo<T>({ tipo, maximo }: CampoCatalogo<T>, texto: string): string {
+function errorDeCampo<T>({ tipo, maximo, opcional }: CampoCatalogo<T>, texto: string): string {
   if (tipo === 'entero') {
     const valido = /^\d+$/.test(texto) && Number(texto) >= 1 && Number(texto) <= maximo
     const tope = maximo.toLocaleString('es-CO')
     return valido ? '' : `Escribe un número entero de 1 a ${tope}, sin puntos ni comas.`
   }
-  if (!texto) return 'Este campo es obligatorio.'
+  if (!texto) return opcional ? '' : 'Este campo es obligatorio.'
   return texto.length > maximo ? `No puede superar ${maximo} caracteres.` : ''
 }
 
@@ -38,7 +39,7 @@ export default function ModalCatalogo<T extends Barrio>({
   onCerrar
 }: Props<T>): React.JSX.Element {
   const [textos, setTextos] = useState<Record<string, string>>(() =>
-    Object.fromEntries(campos.map((c) => [c.clave, elemento ? String(elemento[c.clave]) : '']))
+    Object.fromEntries(campos.map((c) => [c.clave, String(elemento?.[c.clave] ?? '')]))
   )
   const [errores, setErrores] = useState<Record<string, string>>({})
   const primerCampo = useRef<HTMLInputElement>(null)
@@ -48,7 +49,8 @@ export default function ModalCatalogo<T extends Barrio>({
   for (const { clave, tipo } of campos) {
     const texto = textos[clave].trim()
     const valor = tipo === 'entero' ? Number(texto) : texto
-    if (valor !== elemento?.[clave]) datos[clave] = valor
+    // Un dato vacío llega como null y en el campo se ve como ''
+    if (!elemento || valor !== (elemento[clave] ?? '')) datos[clave] = valor
   }
 
   function validar(): boolean {
@@ -76,20 +78,29 @@ export default function ModalCatalogo<T extends Barrio>({
         const id = `catalogo-${c.clave}`
         const error = errores[c.clave]
         const nota = elemento && c.notaEdicion
+        // Propiedades iguales para el campo de una línea y el de varias
+        const comunes = {
+          id,
+          value: textos[c.clave],
+          onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void =>
+            setTextos({ ...textos, [c.clave]: e.target.value }),
+          'aria-invalid': Boolean(error),
+          'aria-describedby': error ? `${id}-error` : nota ? `${id}-nota` : undefined
+        }
         return (
           <div key={c.clave} className="modal-campo">
             <label htmlFor={id}>{c.etiqueta}</label>
-            <input
-              id={id}
-              ref={i === 0 ? primerCampo : undefined}
-              type="text"
-              inputMode={c.tipo === 'entero' ? 'numeric' : undefined}
-              autoComplete="off"
-              value={textos[c.clave]}
-              onChange={(e) => setTextos({ ...textos, [c.clave]: e.target.value })}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? `${id}-error` : nota ? `${id}-nota` : undefined}
-            />
+            {c.tipo === 'parrafo' ? (
+              <textarea {...comunes} rows={3} />
+            ) : (
+              <input
+                {...comunes}
+                ref={i === 0 ? primerCampo : undefined}
+                type="text"
+                inputMode={c.tipo === 'entero' ? 'numeric' : undefined}
+                autoComplete="off"
+              />
+            )}
             {error && (
               <p id={`${id}-error`} className="modal-error-campo" role="alert">
                 {error}

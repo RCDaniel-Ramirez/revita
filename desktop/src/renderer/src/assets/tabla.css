@@ -137,3 +137,12 @@
 
 /* Catálogos: un nombre largo sin espacios se parte */
 .tabla-catalogo td:first-child { overflow-wrap: anywhere; }
+
+/* Descripción en la tabla: máximo dos líneas, el resto se corta con "..." */
+.tabla-descripcion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
