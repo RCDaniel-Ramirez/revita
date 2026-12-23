@@ -182,6 +182,11 @@ export interface Material extends Barrio {
   puntosPorKilo: number
 }
 
+export interface Recompensa extends Barrio {
+  descripcion: string | null
+  costoPuntos: number
+}
+
 // Barrios activos para los selectores (catálogo público); la API responde { items: [...] }.
 export async function listarBarriosActivos(): Promise<Barrio[]> {
   const data = await request<{ items: Barrio[] }>('/catalogo/barrios')
@@ -190,15 +195,19 @@ export async function listarBarriosActivos(): Promise<Barrio[]> {
 
 // --- Administración de catálogos (solo ADMIN): una función por operación ---
 
-export type RecursoCatalogo = 'barrios' | 'materiales'
+export type RecursoCatalogo = 'barrios' | 'materiales' | 'recompensas'
 export type DatosCatalogo = Record<string, string | number>
 
 export interface FiltrosCatalogo {
   activo?: boolean
 }
 
-// Nombre con el que la API envuelve cada registro: { barrio: {...} } o { material: {...} }
-const ENVOLTURA: Record<RecursoCatalogo, string> = { barrios: 'barrio', materiales: 'material' }
+// Nombre con el que la API envuelve cada registro: { barrio: {...} }, { material: {...} }...
+const ENVOLTURA: Record<RecursoCatalogo, string> = {
+  barrios: 'barrio',
+  materiales: 'material',
+  recompensas: 'recompensa'
+}
 
 async function guardarCatalogo<T>(
   recurso: RecursoCatalogo,
