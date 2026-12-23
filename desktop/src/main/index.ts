@@ -9,7 +9,7 @@ function createWindow(): void {
     width: 900,
     height: 670,
     // Título de la ventana (el mismo que el <title> de index.html)
-    title: 'ReVita Gestor',
+    title: 'ReVita Gestión',
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),

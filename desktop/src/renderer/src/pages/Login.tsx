@@ -58,8 +58,8 @@ export default function Login({ onLogin }: Props): React.JSX.Element {
       {/* Mitad derecha: formulario de ingreso */}
       <section className="login-panel">
         <form className="login-form" onSubmit={handleSubmit}>
-          <h1>Panel del gestor</h1>
-          <p className="login-ayuda">Ingresa para ver los reportes pendientes</p>
+          <h1>Panel de gestión</h1>
+          <p className="login-ayuda">Ingresa con tu cuenta de gestor o administrador</p>
 
           <label>
             Correo

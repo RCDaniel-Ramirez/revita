@@ -13,6 +13,17 @@ interface Consulta {
   page: number
 }
 
+// Correo que, si no cabe, se parte después de la @
+function Correo({ correo }: { correo: string }): React.JSX.Element {
+  const [nombre, dominio] = correo.split('@')
+  return (
+    <>
+      {nombre}@<wbr />
+      {dominio}
+    </>
+  )
+}
+
 export default function Usuarios(): React.JSX.Element {
   const [usuarios, setUsuarios] = useState<UsuarioPublico[]>([])
   const [total, setTotal] = useState(0)
@@ -126,7 +137,9 @@ export default function Usuarios(): React.JSX.Element {
               {usuarios.map((u) => (
                 <tr key={u.id}>
                   <td>{u.nombre}</td>
-                  <td className="usuarios-correo">{u.correo}</td>
+                  <td className="usuarios-correo">
+                    <Correo correo={u.correo} />
+                  </td>
                   <td>{u.telefono}</td>
                   <td>{ETIQUETAS_ROL[u.rol]}</td>
                   <td>

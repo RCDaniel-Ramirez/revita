@@ -11,7 +11,7 @@
 }
 .usuarios-filtros select:focus-visible { outline: 2px solid var(--negro); outline-offset: -1px; }
 
-/* Los correos largos se parten para que la tabla quepa */
+/* Si un tramo del correo aún no cabe, se parte donde sea */
 .usuarios-correo { min-width: 120px; overflow-wrap: anywhere; }
 
 /* Etiqueta de estado: gris si está inactivo, lima si está activo */
