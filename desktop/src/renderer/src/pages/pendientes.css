@@ -1,0 +1,55 @@
+/* Encabezado: título a la izquierda y botón a la derecha */
+.pendientes-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.pendientes-encabezado h1 { color: var(--negro); font-size: 24px; font-weight: 700; line-height: 1.3; }
+.pendientes-encabezado p { color: var(--carbon); }
+
+/* Botón Actualizar */
+.pendientes-encabezado button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lima);
+  color: var(--negro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pendientes-encabezado button:disabled { opacity: 0.6; cursor: wait; }
+
+/* Mensajes de error y de lista vacía */
+.pendientes-error {
+  padding: 12px;
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--error) 10%, var(--blanco));
+  color: var(--error);
+}
+.pendientes-vacio { color: var(--carbon); }
+.pendientes-error + .pendientes-tabla { margin-top: 16px; }
+
+/* Tabla de reportes */
+.pendientes-tabla {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: var(--blanco);
+  overflow: hidden;
+}
+.pendientes-tabla th {
+  text-align: left;
+  padding: 12px;
+  background: var(--negro);
+  color: var(--blanco);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pendientes-tabla td { padding: 10px 12px; border-top: 1px solid var(--borde); font-size: 14px; vertical-align: middle; }
+.pendientes-tabla tbody tr:first-child td { border-top: 0; }
+.pendientes-tabla img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }

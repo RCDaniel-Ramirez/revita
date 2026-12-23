@@ -59,3 +59,33 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 export function login(correo: string, password: string): Promise<LoginResponse> {
   return request<LoginResponse>('/auth/login', 'POST', { correo, password })
 }
+
+export interface ReportePendiente {
+  id: string
+  ciudadanoId: string
+  materialId: number
+  materialNombre: string
+  barrioId: number
+  barrioNombre: string
+  descripcion: string | null
+  fotoUrl: string
+  latitud: number | null
+  longitud: number | null
+  fechaCreacion: string
+}
+
+export interface ListadoPendientes {
+  items: ReportePendiente[]
+  total: number
+  page: number
+  limit: number
+}
+
+export function listarPendientes(page = 1, limit = 20): Promise<ListadoPendientes> {
+  return request<ListadoPendientes>(`/recolecciones/pendientes?page=${page}&limit=${limit}`)
+}
+
+// La API entrega la foto como "/uploads/xxx.jpg"; aquí se arma la dirección completa.
+export function urlFoto(fotoUrl: string): string {
+  return new URL(API_URL).origin + fotoUrl
+}

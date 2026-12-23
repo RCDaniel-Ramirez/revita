@@ -1,9 +1,16 @@
 import { useState } from 'react'
+import Layout from './components/Layout'
 import Login from './pages/Login'
+import Pendientes from './pages/Pendientes'
 import { setAccessToken, type Usuario } from './services/api'
 
 function App(): React.JSX.Element {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
+
+  function cerrarSesion(): void {
+    setAccessToken(null)
+    setUsuario(null)
+  }
 
   if (!usuario) {
     return (
@@ -16,19 +23,11 @@ function App(): React.JSX.Element {
     )
   }
 
+  // Con sesión iniciada, la pantalla va dentro del marco común
   return (
-    <main style={{ padding: 32 }}>
-      <h1>Hola, {usuario.nombre}</h1>
-      <p>Rol: {usuario.rol}</p>
-      <button
-        onClick={() => {
-          setAccessToken(null)
-          setUsuario(null)
-        }}
-      >
-        Cerrar sesión
-      </button>
-    </main>
+    <Layout nombreUsuario={usuario.nombre} rol={usuario.rol} onCerrarSesion={cerrarSesion}>
+      <Pendientes />
+    </Layout>
   )
 }
 
