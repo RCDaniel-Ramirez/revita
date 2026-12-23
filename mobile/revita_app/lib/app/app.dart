@@ -5,13 +5,15 @@ import 'package:revita_app/features/reports/domain/repositories/reports_reposito
 
 class ReVitaApp extends StatelessWidget {
   const ReVitaApp({
-    required this.isMockMode,
+    required this.navigatorKey,
+    required this.useDemoFallback,
     required this.reportsRepository,
     required this.onLogout,
     super.key,
   });
 
-  final bool isMockMode;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final bool useDemoFallback;
   final ReportsRepository reportsRepository;
   final Future<void> Function() onLogout;
 
@@ -25,6 +27,7 @@ class ReVitaApp extends StatelessWidget {
     );
 
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'ReVita',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -81,7 +84,7 @@ class ReVitaApp extends StatelessWidget {
       ),
       initialRoute: AppRoutes.login,
       routes: buildAppRoutes(
-        isMockMode: isMockMode,
+        useDemoFallback: useDemoFallback,
         reportsRepository: reportsRepository,
         onLogout: onLogout,
       ),

@@ -28,6 +28,13 @@ class UserSessionModel extends UserSession {
     );
   }
 
+  Map<String, String> get userData => {
+    'id': userId,
+    'nombre': name,
+    'correo': email,
+    'rol': role,
+  };
+
   static String _requiredString(Map<String, dynamic> json, String key) {
     final value = json[key];
     if (value is! String || value.isEmpty) {

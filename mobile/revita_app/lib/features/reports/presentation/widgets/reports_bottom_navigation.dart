@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 class ReportsBottomNavigation extends StatelessWidget {
   const ReportsBottomNavigation({
     required this.selectedIndex,
-    required this.totalPoints,
     required this.onDestinationSelected,
+    required this.onPointsSelected,
     super.key,
   });
 
   final int selectedIndex;
-  final int totalPoints;
   final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onPointsSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -20,21 +20,7 @@ class ReportsBottomNavigation extends StatelessWidget {
       indicatorColor: const Color(0xFFEAF5D9),
       onDestinationSelected: (index) {
         if (index == 2) {
-          showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Tus puntos'),
-              content: Text(
-                'Tienes $totalPoints puntos ganados por tus reportes recolectados.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Entendido'),
-                ),
-              ],
-            ),
-          );
+          onPointsSelected();
           return;
         }
         onDestinationSelected(index);
