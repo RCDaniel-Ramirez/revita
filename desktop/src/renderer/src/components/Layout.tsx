@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { Pantalla } from '../pantallas'
+import { ETIQUETAS_ROL } from '../roles'
 import type { Rol } from '../services/api'
 import LogoRevita from './LogoRevita'
 import './layout.css'
@@ -6,19 +8,19 @@ import './layout.css'
 interface Props {
   nombreUsuario: string
   rol: Rol
+  menu: Pantalla[] // ya filtrado según el rol
+  pantallaActiva?: string
+  onNavegar: (id: string) => void
   onCerrarSesion: () => void
   children: ReactNode
 }
 
-// Opciones del menú: para agregar una pantalla se suma una línea aquí
-const MENU = [{ etiqueta: 'Pendientes', ruta: '/pendientes' }]
-
-// Pantalla activa. Es fija mientras solo exista una; con más pantallas vendrá de la navegación.
-const RUTA_ACTIVA = '/pendientes'
-
 export default function Layout({
   nombreUsuario,
   rol,
+  menu,
+  pantallaActiva,
+  onNavegar,
   onCerrarSesion,
   children
 }: Props): React.JSX.Element {
@@ -33,17 +35,18 @@ export default function Layout({
             <p className="layout-nombre">
               Re<span>Vita</span>
             </p>
-            <p className="layout-panel">Gestor</p>
+            <p className="layout-panel">{ETIQUETAS_ROL[rol]}</p>
           </div>
         </div>
 
-        {/* Menú: se arma recorriendo el arreglo MENU */}
+        {/* Menú: solo las pantallas permitidas para el rol */}
         <nav className="layout-menu">
-          {MENU.map((item) => (
+          {menu.map((item) => (
             <button
-              key={item.ruta}
+              key={item.id}
               type="button"
-              aria-current={item.ruta === RUTA_ACTIVA ? 'page' : undefined}
+              aria-current={item.id === pantallaActiva ? 'page' : undefined}
+              onClick={() => onNavegar(item.id)}
             >
               {item.etiqueta}
             </button>
