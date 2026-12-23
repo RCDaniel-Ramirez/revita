@@ -9,6 +9,7 @@
   --gris: #EEF0EE;
   --borde: #DDE1DD;
   --error: #B3261E;
+  --error-suave: #FBE9E7; /* fondo de avisos de error */
 }
 
 body {

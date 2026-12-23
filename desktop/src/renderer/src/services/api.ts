@@ -152,6 +152,22 @@ export async function crearUsuario(datos: NuevoUsuario): Promise<UsuarioPublico>
   return data.usuario
 }
 
+// Cambia el rol de un usuario (solo ADMIN); la API responde { usuario: {...} }.
+export async function cambiarRolUsuario(id: string, rol: Rol): Promise<UsuarioPublico> {
+  const data = await request<{ usuario: UsuarioPublico }>(`/admin/usuarios/${id}/rol`, 'PATCH', {
+    rol
+  })
+  return data.usuario
+}
+
+// Activa o desactiva una cuenta (solo ADMIN); la API responde { usuario: {...} }.
+export async function cambiarEstadoUsuario(id: string, activo: boolean): Promise<UsuarioPublico> {
+  const data = await request<{ usuario: UsuarioPublico }>(`/admin/usuarios/${id}/estado`, 'PATCH', {
+    activo
+  })
+  return data.usuario
+}
+
 export interface Barrio {
   id: number
   nombre: string

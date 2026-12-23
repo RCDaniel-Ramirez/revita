@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react'
 // Comportamiento común de los modales: apertura, foco y cierre con Escape
 export function useDialogo(
   dialogo: RefObject<HTMLDialogElement | null>,
-  primerCampo: RefObject<HTMLInputElement | null>,
+  primerCampo: RefObject<HTMLElement | null>,
   enviando: boolean,
   onCerrar: () => void
 ): void {

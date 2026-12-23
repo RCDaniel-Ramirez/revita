@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ETIQUETAS_ROL } from '../roles'
+import { NOMBRES_ROL } from '../roles'
 import {
   ApiError,
   crearUsuario,
@@ -208,7 +208,7 @@ export default function ModalUsuario({ onCerrar, onCreado }: Props): React.JSX.E
             >
               {ROLES_INTERNOS.map((r) => (
                 <option key={r} value={r}>
-                  {r === 'ADMIN' ? 'Administrador' : ETIQUETAS_ROL[r]}
+                  {NOMBRES_ROL[r]}
                 </option>
               ))}
             </select>

@@ -31,7 +31,17 @@
   object-fit: cover;
 }
 .modal-reporte p { color: var(--carbon); }
-.modal-reporte .modal-material { color: var(--negro); font-size: 16px; font-weight: 600; }
+.modal-reporte .modal-material,
+.modal-mensaje .modal-destacado { color: var(--negro); font-size: 16px; font-weight: 600; }
+
+/* Mensaje de confirmación o datos del usuario */
+.modal-mensaje { color: var(--carbon); font-size: 14px; overflow-wrap: anywhere; }
+
+/* Grupo de campos (fieldset sin su aspecto de fábrica) */
+.modal-campos { display: flex; flex-direction: column; gap: 18px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+/* Aclaración pequeña debajo de un campo */
+.modal-nota { color: var(--carbon); font-size: 12px; }
 
 /* Campos: etiqueta arriba, control abajo */
 .modal-campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
