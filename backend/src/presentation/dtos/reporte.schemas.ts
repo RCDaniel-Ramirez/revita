@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidSchema } from './comun.schemas';
 
 /** Esquemas de entrada del módulo de reportes (RF08-RF10). */
 
@@ -34,14 +35,7 @@ export const listarReportesQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
 });
 
-export const idReporteParamSchema = z.object({
-  id: z
-    .string()
-    .regex(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-      'El identificador del reporte no es válido.',
-    ),
-});
+export const idReporteParamSchema = z.object({ id: uuidSchema });
 
 export type CrearReporteDto = z.infer<typeof crearReporteSchema>;
 export type ListarReportesQueryDto = z.infer<typeof listarReportesQuerySchema>;

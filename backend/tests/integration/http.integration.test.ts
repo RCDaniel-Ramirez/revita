@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cargarApp,
   desconectarPrisma,
+  limpiarDatosPrueba,
   PNG_1X1,
   registrarYLogin,
   sufijoUnico,
@@ -28,7 +29,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await desconectarPrisma();
+  try {
+    await limpiarDatosPrueba();
+  } finally {
+    await desconectarPrisma();
+  }
 });
 
 describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
@@ -76,11 +81,11 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
   it('devuelve 404 JSON uniforme en rutas inexistentes y archivos faltantes', async () => {
     const api = await request(app).get('/api/v1/ruta-que-no-existe');
     expect(api.status).toBe(404);
-    expect(api.body).toEqual({ error: 'Recurso no encontrado.' });
+    expect(api.body).toEqual({ error: 'Ruta no encontrada.' });
 
     const upload = await request(app).get('/uploads/no-existe.png');
     expect(upload.status).toBe(404);
-    expect(upload.body).toEqual({ error: 'Recurso no encontrado.' });
+    expect(upload.body).toEqual({ error: 'Ruta no encontrada.' });
   });
 
   it('rechaza una contraseña de más de 72 bytes en el registro', async () => {
@@ -175,6 +180,19 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
     expect(coords.body.error).toBe('Debe indicar latitud y longitud juntas.');
     expect(await contarArchivos()).toBe(antes);
 
+    // Cadenas solo con espacios se descartan como campos vacíos, no como 0.
+    const espacios = await request(app)
+      .post('/api/v1/reportes')
+      .set('Authorization', auth)
+      .field('materialId', '1')
+      .field('latitud', '   ')
+      .field('longitud', '   ')
+      .attach('foto', PNG_1X1, { filename: 'foto.png', contentType: 'image/png' });
+    expect(espacios.status).toBe(201);
+    expect(espacios.body.reporte.latitud).toBeNull();
+    expect(espacios.body.reporte.longitud).toBeNull();
+    expect(await contarArchivos()).toBe(antes + 1);
+
     // Archivo falso: magic bytes inválidos (RNF14)
     const falso = await request(app)
       .post('/api/v1/reportes')
@@ -185,7 +203,7 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
         contentType: 'image/png',
       });
     expect(falso.status).toBe(400);
-    expect(await contarArchivos()).toBe(antes);
+    expect(await contarArchivos()).toBe(antes + 1);
 
     // Archivo > 5 MB: MulterError LIMIT_FILE_SIZE -> 413 (no 500)
     const grande = Buffer.alloc(6 * 1024 * 1024, 1);
@@ -196,7 +214,7 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
       .field('materialId', '1')
       .attach('foto', grande, { filename: 'grande.png', contentType: 'image/png' });
     expect(demasiadoGrande.status).toBe(413);
-    expect(await contarArchivos()).toBe(antes);
+    expect(await contarArchivos()).toBe(antes + 1);
 
     // Caso de uso rechaza el material: la foto guardada se elimina
     const materialMalo = await request(app)
@@ -205,7 +223,7 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
       .field('materialId', '99999')
       .attach('foto', PNG_1X1, { filename: 'foto.png', contentType: 'image/png' });
     expect(materialMalo.status).toBe(400);
-    expect(await contarArchivos()).toBe(antes);
+    expect(await contarArchivos()).toBe(antes + 1);
 
     // Reporte válido: 201, archivo persistido y servido con cabeceras seguras
     const valido = await request(app)
@@ -220,7 +238,7 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
       /^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/,
     );
     expect(valido.body.reporte.barrioId).toBe(2);
-    expect(await contarArchivos()).toBe(antes + 1);
+    expect(await contarArchivos()).toBe(antes + 2);
 
     const foto = await request(app).get(valido.body.reporte.fotoUrl);
     expect(foto.status).toBe(200);

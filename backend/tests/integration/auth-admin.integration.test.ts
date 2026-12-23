@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cargarApp,
   desconectarPrisma,
+  limpiarDatosPrueba,
   loginAdminSemilla,
   registrarYLogin,
   sufijoUnico,
@@ -16,7 +17,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await desconectarPrisma();
+  try {
+    await limpiarDatosPrueba();
+  } finally {
+    await desconectarPrisma();
+  }
 });
 
 describe('Integración HTTP: sesiones, RF04 y administración', () => {
