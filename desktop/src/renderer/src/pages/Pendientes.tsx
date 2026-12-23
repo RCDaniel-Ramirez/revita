@@ -1,12 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import ModalRecoleccion from '../components/ModalRecoleccion'
 import { listarPendientes, urlFoto, ApiError, type ReportePendiente } from '../services/api'
 import './pendientes.css'
+
+const ESPERA_CIERRE_MS = 1500 // tiempo para leer el "Listo" del modal
+const DURACION_AVISO_MS = 5000 // tiempo que se ve el aviso verde
 
 export default function Pendientes(): React.JSX.Element {
   const [reportes, setReportes] = useState<ReportePendiente[]>([])
   const [total, setTotal] = useState(0)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  // Reporte abierto en el modal (null = modal cerrado)
+  const [seleccionado, setSeleccionado] = useState<ReportePendiente | null>(null)
+  // Aviso verde con los puntos de la última recolección
+  const [aviso, setAviso] = useState<{ puntos: number } | null>(null)
+  const esperaCierre = useRef<number | undefined>(undefined)
 
   const cargar = useCallback(async (): Promise<void> => {
     setCargando(true)
@@ -25,6 +34,29 @@ export default function Pendientes(): React.JSX.Element {
   useEffect(() => {
     void cargar()
   }, [cargar])
+
+  // Si se sale de la pantalla, cancela el cierre pendiente
+  useEffect(() => () => window.clearTimeout(esperaCierre.current), [])
+
+  // El aviso verde se quita solo
+  useEffect(() => {
+    if (!aviso) return
+    const espera = window.setTimeout(() => setAviso(null), DURACION_AVISO_MS)
+    return () => window.clearTimeout(espera)
+  }, [aviso])
+
+  const cerrarModal = useCallback((): void => setSeleccionado(null), [])
+
+  // Tras registrar: espera un momento, cierra el modal, avisa y recarga la lista
+  function alRegistrar(reporteId: string, puntos: number): void {
+    window.clearTimeout(esperaCierre.current)
+    esperaCierre.current = window.setTimeout(() => {
+      // Solo cierra este modal, por si ya se abrió el de otro reporte
+      setSeleccionado((actual) => (actual?.id === reporteId ? null : actual))
+      setAviso({ puntos })
+      void cargar()
+    }, ESPERA_CIERRE_MS)
+  }
 
   return (
     <section>
@@ -46,6 +78,13 @@ export default function Pendientes(): React.JSX.Element {
         <p className="pendientes-vacio">No hay reportes pendientes por ahora.</p>
       )}
 
+      {/* Aviso de recolección registrada */}
+      {aviso && (
+        <p className="pendientes-aviso" role="status">
+          Recolección registrada: se generaron {aviso.puntos} puntos.
+        </p>
+      )}
+
       {/* Tabla de reportes */}
       {reportes.length > 0 && (
         <table className="pendientes-tabla">
@@ -57,6 +96,7 @@ export default function Pendientes(): React.JSX.Element {
               <th>Descripción</th>
               <th>Ubicación</th>
               <th>Fecha</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody>
@@ -74,10 +114,25 @@ export default function Pendientes(): React.JSX.Element {
                     : '—'}
                 </td>
                 <td>{new Date(r.fechaCreacion).toLocaleString('es-CO')}</td>
+                <td>
+                  <button className="pendientes-registrar" onClick={() => setSeleccionado(r)}>
+                    Registrar recolección
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+
+      {/* Modal para registrar la recolección del reporte elegido */}
+      {seleccionado && (
+        <ModalRecoleccion
+          key={seleccionado.id}
+          reporte={seleccionado}
+          onCerrar={cerrarModal}
+          onRegistrado={(puntos) => alRegistrar(seleccionado.id, puntos)}
+        />
       )}
     </section>
   )

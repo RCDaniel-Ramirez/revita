@@ -32,7 +32,31 @@
 .pendientes-vacio { color: var(--carbon); }
 .pendientes-error + .pendientes-tabla { margin-top: 16px; }
 
-/* Tabla de reportes */
+/* Aviso verde de recolección registrada */
+.pendientes-aviso {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--lima);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lima) 25%, var(--blanco));
+  color: var(--negro);
+}
+.pendientes-error + .pendientes-aviso { margin-top: 16px; }
+
+/* Botón pequeño de cada fila */
+.pendientes-registrar {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lima);
+  color: var(--negro);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pendientes-registrar:focus-visible { outline: 2px solid var(--negro); outline-offset: 2px; }
+
+/* Tabla de reportes: medidas ajustadas para que quepa en la ventana de 900 px */
 .pendientes-tabla {
   width: 100%;
   border: 1px solid var(--borde);
@@ -44,12 +68,12 @@
 }
 .pendientes-tabla th {
   text-align: left;
-  padding: 12px;
+  padding: 12px 6px;
   background: var(--negro);
   color: var(--blanco);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
-.pendientes-tabla td { padding: 10px 12px; border-top: 1px solid var(--borde); font-size: 14px; vertical-align: middle; }
+.pendientes-tabla td { padding: 10px 6px; border-top: 1px solid var(--borde); font-size: 13px; vertical-align: middle; }
 .pendientes-tabla tbody tr:first-child td { border-top: 0; }
-.pendientes-tabla img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+.pendientes-tabla img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }

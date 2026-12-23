@@ -89,3 +89,23 @@ export function listarPendientes(page = 1, limit = 20): Promise<ListadoPendiente
 export function urlFoto(fotoUrl: string): string {
   return new URL(API_URL).origin + fotoUrl
 }
+
+export interface Recoleccion {
+  id: string
+  reporteId: string
+  gestorId: string
+  pesoKg: number
+  puntosGenerados: number
+}
+
+// Registra la recolección de un reporte; la API responde { recoleccion: {...} }.
+export async function registrarRecoleccion(
+  reporteId: string,
+  pesoKg: number
+): Promise<Recoleccion> {
+  const data = await request<{ recoleccion: Recoleccion }>('/recolecciones', 'POST', {
+    reporteId,
+    pesoKg
+  })
+  return data.recoleccion
+}
