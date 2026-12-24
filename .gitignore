@@ -21,8 +21,6 @@ uploads/
 # Expo / React Native
 .expo/
 .expo-shared/
-android/
-ios/
 
 # Pruebas y cobertura
 coverage/
