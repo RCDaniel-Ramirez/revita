@@ -1,0 +1,148 @@
+/* Estilos compartidos por las pantallas de listado (Pendientes, Usuarios y catálogos) */
+
+/* Encabezado: título a la izquierda y botón a la derecha */
+.lista-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.lista-encabezado h1 { color: var(--negro); font-size: 24px; font-weight: 700; line-height: 1.3; }
+.lista-encabezado p { color: var(--carbon); }
+
+/* Botones del encabezado */
+.lista-acciones { flex: none; display: flex; gap: 10px; }
+.lista-encabezado button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lima);
+  color: var(--negro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lista-encabezado button:focus-visible { outline: 2px solid var(--negro); outline-offset: 2px; }
+.lista-encabezado button:disabled { opacity: 0.6; cursor: wait; }
+
+/* Mensajes de error y de lista vacía */
+.lista-error {
+  padding: 12px;
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--error) 10%, var(--blanco));
+  color: var(--error);
+}
+.lista-vacio { color: var(--carbon); }
+.lista-error + .tabla { margin-top: 16px; }
+
+/* Aviso verde de operación exitosa */
+.lista-aviso {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--lima);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lima) 25%, var(--blanco));
+  color: var(--negro);
+}
+.lista-error + .lista-aviso { margin-top: 16px; }
+
+/* Tabla: medidas ajustadas para que quepa en la ventana de 900 px */
+.tabla {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: var(--blanco);
+  overflow: hidden;
+}
+.tabla th {
+  text-align: left;
+  padding: 12px 6px;
+  background: var(--negro);
+  color: var(--blanco);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tabla td { padding: 10px 6px; border-top: 1px solid var(--borde); font-size: 13px; vertical-align: middle; }
+.tabla tbody tr:first-child td { border-top: 0; }
+
+/* Botón pequeño de cada fila */
+.tabla-boton {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lima);
+  color: var(--negro);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabla-boton:focus-visible { outline: 2px solid var(--negro); outline-offset: 2px; }
+.tabla-boton.secundario { border: 1px solid var(--borde); background: var(--blanco); }
+.tabla-boton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Filtros */
+.lista-filtros { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.lista-filtros label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.lista-filtros select {
+  padding: 7px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--negro);
+  font: inherit;
+}
+.lista-filtros select:focus-visible { outline: 2px solid var(--negro); outline-offset: -1px; }
+
+/* Etiqueta de estado: roja si está inactivo, lima si está activo */
+.tabla-estado {
+  padding: 2px 7px; /* con el borde mide igual que "Activo" */
+  border: 1px solid var(--error);
+  border-radius: 999px;
+  background: var(--error-suave);
+  color: var(--error);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tabla-estado.activo { border-color: var(--lima); background: var(--lima); color: var(--negro); }
+
+/* Acciones de cada fila, en una sola línea */
+.tabla-acciones { display: flex; gap: 8px; white-space: nowrap; }
+.tabla-acciones button { padding: 5px 6px; font-size: 11px; }
+.tabla-acciones button:hover:not(:disabled) { border-color: var(--carbon); }
+.tabla-acciones .peligro:hover:not(:disabled) { border-color: var(--error); color: var(--error); }
+
+/* Paginación */
+.lista-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.lista-paginacion button {
+  padding: 7px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--negro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lista-paginacion button:focus-visible { outline: 2px solid var(--negro); outline-offset: 2px; }
+.lista-paginacion button:disabled { opacity: 0.5; cursor: default; }
+
+/* Catálogos: un nombre largo sin espacios se parte */
+.tabla-catalogo td:first-child { overflow-wrap: anywhere; }
+
+/* Descripción en la tabla: máximo dos líneas, el resto se corta con "..." */
+.tabla-descripcion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

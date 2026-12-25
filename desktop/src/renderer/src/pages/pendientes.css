@@ -1,0 +1,2 @@
+/* Foto del reporte en la tabla */
+.pendientes-foto { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }

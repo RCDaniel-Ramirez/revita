@@ -1,0 +1,13 @@
+/* En ventanas angostas usa parte del margen para que quepa la tabla */
+@media (max-width: 1000px) {
+  .usuarios { margin-inline: -20px; }
+}
+
+/* Si un tramo del correo aún no cabe, se parte donde sea */
+.usuarios-correo { min-width: 76px; overflow-wrap: anywhere; }
+
+/* Ocho columnas: letra y espacio lateral menores para que quepan en 900 px */
+.usuarios-tabla th,
+.usuarios-tabla td { padding-left: 3px; padding-right: 3px; }
+.usuarios-tabla td { font-size: 12px; }
+.usuarios-tabla :is(th, td):first-child { padding-left: 8px; }

@@ -1,0 +1,105 @@
+/* Pantalla dividida en dos mitades de alto completo */
+.login { display: flex; height: 100vh; }
+
+/* Mitad izquierda: marca centrada; overflow recorta los círculos */
+.login-marca {
+  position: relative;
+  flex: 0 0 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  overflow: hidden;
+  background: var(--negro);
+  text-align: center;
+}
+
+/* Círculos de adorno en dos esquinas */
+.login-marca::before,
+.login-marca::after {
+  content: '';
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: var(--lima);
+  opacity: 0.12;
+}
+.login-marca::before { top: -110px; left: -110px; }
+.login-marca::after { right: -110px; bottom: -110px; }
+
+/* El logo y los textos van por encima de los círculos */
+.login-marca > * { position: relative; z-index: 1; }
+
+/* Logo */
+.login-logo { width: 96px; height: 96px; }
+
+/* Nombre de la app, con "Vita" en lima */
+.login-nombre {
+  margin-top: 16px;
+  color: var(--blanco);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.login-nombre span { color: var(--lima); font-weight: inherit; }
+
+/* Eslogan */
+.login-eslogan { margin-top: 8px; color: var(--gris); }
+
+/* Mitad derecha: ocupa el resto y centra el formulario */
+.login-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: var(--blanco);
+}
+
+/* Formulario en columna */
+.login-form {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Título y texto de ayuda */
+.login-form h1 { color: var(--negro); font-size: 28px; font-weight: 700; line-height: 1.2; }
+.login-ayuda { margin: -6px 0 10px; color: var(--carbon); font-size: 14px; }
+
+/* Campos */
+.login-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.login-form input {
+  padding: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--negro);
+}
+.login-form input:focus { outline: 2px solid var(--negro); outline-offset: -1px; }
+
+/* Botón principal */
+.login-form button {
+  padding: 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lima);
+  color: var(--negro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.login-form button:disabled { opacity: 0.6; cursor: wait; }
+
+/* Mensaje de error */
+.login-error {
+  padding: 10px;
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--error) 10%, var(--blanco));
+  color: var(--error);
+  font-size: 14px;
+}

@@ -1,0 +1,62 @@
+/* Marco: barra lateral fija y contenido al lado */
+.layout { display: flex; height: 100vh; }
+
+/* Barra lateral */
+.layout-lateral {
+  flex: 0 0 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 24px 16px;
+  background: var(--negro);
+  color: var(--blanco);
+}
+
+/* Marca: logo junto al nombre */
+.layout-marca { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+.layout-logo { flex: none; width: 40px; height: 40px; }
+.layout-nombre { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.layout-nombre span { color: var(--lima); font-weight: inherit; }
+.layout-panel { color: var(--gris); font-size: 13px; line-height: 1.3; }
+
+/* Menú: ocupa el espacio del medio y empuja al usuario hacia abajo */
+.layout-menu { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.layout-menu button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--blanco);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Opción activa del menú */
+.layout-menu button[aria-current='page'] {
+  background: var(--lima);
+  color: var(--negro);
+  font-weight: 600;
+}
+
+/* Usuario: nombre, rol y botón de salir */
+.layout-usuario { padding-top: 16px; border-top: 1px solid var(--carbon); }
+.layout-usuario-nombre { padding: 0 4px; font-weight: 600; overflow-wrap: anywhere; }
+.layout-usuario-rol { padding: 0 4px; color: var(--borde); font-size: 13px; }
+.layout-usuario button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--carbon);
+  color: var(--blanco);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Contorno visible al navegar con el teclado */
+.layout-lateral button:focus-visible { outline: 2px solid var(--blanco); outline-offset: -2px; }
+
+/* Contenido: ocupa el resto y tiene su propio scroll */
+.layout-contenido { flex: 1; min-width: 0; padding: 28px 32px; overflow: auto; background: var(--gris); }
