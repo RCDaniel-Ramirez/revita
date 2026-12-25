@@ -1,0 +1,7 @@
+@import './base.css';
+
+/* Cada pantalla ocupa toda la ventana y maneja su propio desplazamiento. */
+body {
+  overflow: hidden;
+  user-select: none;
+}

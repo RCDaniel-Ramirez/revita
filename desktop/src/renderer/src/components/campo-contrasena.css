@@ -1,0 +1,49 @@
+/* Etiqueta arriba y campo abajo */
+.campo-contrasena { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+
+/* Campo: deja espacio a la derecha para el ojo */
+.campo-contrasena-caja { position: relative; }
+.campo-contrasena .campo-contrasena-caja input {
+  width: 100%;
+  padding: 10px 44px 10px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--negro);
+}
+.campo-contrasena .campo-contrasena-caja input:focus { outline: 2px solid var(--negro); outline-offset: -1px; }
+.campo-contrasena .campo-contrasena-caja input[aria-invalid='true'] { border-color: var(--error); }
+
+/* Botón del ojo: sin fondo ni borde, dentro del campo */
+.campo-contrasena .campo-contrasena-ojo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--carbon);
+  cursor: pointer;
+}
+.campo-contrasena .campo-contrasena-ojo:hover { color: var(--negro); }
+.campo-contrasena .campo-contrasena-ojo:disabled { opacity: 0.6; cursor: wait; }
+
+/* Contorno visible al llegar con Tab */
+.campo-contrasena .campo-contrasena-ojo:focus-visible { outline: 2px solid var(--negro); outline-offset: -4px; }
+
+/* Ícono: toma el color del botón */
+.campo-contrasena-ojo svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

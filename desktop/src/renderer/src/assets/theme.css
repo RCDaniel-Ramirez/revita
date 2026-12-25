@@ -1,0 +1,18 @@
+/* Paleta de ReVita: único lugar donde se definen los colores. */
+:root {
+  color-scheme: light;
+
+  --negro: #161A17;
+  --carbon: #2B302C;
+  --lima: #A8E63D;
+  --blanco: #FFFFFF;
+  --gris: #EEF0EE;
+  --borde: #DDE1DD;
+  --error: #B3261E;
+  --error-suave: #FBE9E7; /* fondo de avisos de error */
+}
+
+body {
+  background: var(--gris);
+  color: var(--negro);
+}

@@ -1,0 +1,6 @@
+singleQuote: true
+semi: false
+printWidth: 100
+trailingComma: none
+# Acepta los saltos de línea de Windows (CRLF) y de Linux/Mac (LF)
+endOfLine: auto
