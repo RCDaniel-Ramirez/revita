@@ -11,6 +11,8 @@ export interface RegistrarCiudadanoInput {
   telefono: string;
   password: string;
   barrioId: number;
+  ciudad?: string;
+  direccion?: string;
   aceptaDatos: boolean;
 }
 
@@ -56,6 +58,8 @@ export class RegistrarCiudadanoUseCase {
       telefono: input.telefono,
       passwordHash,
       barrioId: input.barrioId,
+      ciudad: input.ciudad,
+      direccion: input.direccion,
       fechaRegistro: ahora,
     });
 
@@ -67,6 +71,8 @@ export class RegistrarCiudadanoUseCase {
       passwordHash: usuario.passwordHash,
       rol: usuario.rol,
       barrioId: usuario.barrioId,
+      ciudad: usuario.ciudad,
+      direccion: usuario.direccion,
       aceptaDatos: usuario.aceptaDatos,
       fechaAceptacionDatos: usuario.fechaAceptacionDatos,
       fechaRegistro: usuario.fechaRegistro,

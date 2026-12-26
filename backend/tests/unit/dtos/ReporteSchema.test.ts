@@ -53,4 +53,30 @@ describe('crearReporteSchema (RF08, H-08)', () => {
     });
     expect(resultado.success).toBe(false);
   });
+
+  it('acepta direccion manual y recorta espacios', () => {
+    const resultado = crearReporteSchema.safeParse({
+      materialId: '1',
+      direccion: '  Calle 10 #5-20  ',
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data.direccion).toBe('Calle 10 #5-20');
+    }
+  });
+
+  it('rechaza una direccion de más de 200 caracteres', () => {
+    const resultado = crearReporteSchema.safeParse({
+      materialId: '1',
+      direccion: 'x'.repeat(201),
+    });
+
+    expect(resultado.success).toBe(false);
+    if (!resultado.success) {
+      expect(resultado.error.issues.map((issue) => issue.message)).toContain(
+        'La dirección no puede superar 200 caracteres.',
+      );
+    }
+  });
 });

@@ -11,6 +11,8 @@ export interface CrearUsuarioData {
   passwordHash: string;
   rol: Rol;
   barrioId: number | null;
+  ciudad: string | null;
+  direccion: string | null;
   aceptaDatos: boolean;
   fechaAceptacionDatos: Date;
   fechaRegistro: Date;
@@ -21,6 +23,8 @@ export interface ActualizarPerfilData {
   nombre?: string;
   telefono?: string;
   barrioId?: number;
+  ciudad?: string | null;
+  direccion?: string | null;
   passwordHash?: string;
 }
 

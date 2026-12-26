@@ -35,6 +35,8 @@ const crearDependencias = () => {
         passwordHash: data.passwordHash,
         rol: data.rol,
         barrioId: data.barrioId,
+        ciudad: data.ciudad,
+        direccion: data.direccion,
         saldoPuntos: 0,
         activo: true,
         aceptaDatos: data.aceptaDatos,
@@ -124,5 +126,38 @@ describe('RegistrarCiudadanoUseCase (RF01, RNF01, RNF12)', () => {
       message: 'El barrio seleccionado no existe o está inactivo.',
     });
     expect(usuarioRepo.crear).not.toHaveBeenCalled();
+  });
+
+  it('guarda ciudad y direccion opcionales normalizando espacios', async () => {
+    const { usuarioRepo, barrioRepo, hasher } = crearDependencias();
+    const useCase = new RegistrarCiudadanoUseCase(usuarioRepo, barrioRepo, hasher);
+
+    const resultado = await useCase.execute({
+      ...inputValido,
+      ciudad: '  Bogotá  ',
+      direccion: '  Calle 10 #5-20  ',
+    });
+
+    expect(resultado.ciudad).toBe('Bogotá');
+    expect(resultado.direccion).toBe('Calle 10 #5-20');
+    expect(usuarioRepo.crear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ciudad: 'Bogotá',
+        direccion: 'Calle 10 #5-20',
+      }),
+    );
+  });
+
+  it('mantiene compatibilidad con clientes que solo envian barrioId', async () => {
+    const { usuarioRepo, barrioRepo, hasher } = crearDependencias();
+    const useCase = new RegistrarCiudadanoUseCase(usuarioRepo, barrioRepo, hasher);
+
+    const resultado = await useCase.execute(inputValido);
+
+    expect(resultado.ciudad).toBeNull();
+    expect(resultado.direccion).toBeNull();
+    expect(usuarioRepo.crear).toHaveBeenCalledWith(
+      expect.objectContaining({ ciudad: null, direccion: null }),
+    );
   });
 });

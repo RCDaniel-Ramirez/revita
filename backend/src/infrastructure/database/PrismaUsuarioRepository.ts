@@ -20,6 +20,8 @@ const aDominio = (fila: UsuarioPrisma): Usuario =>
     passwordHash: fila.passwordHash,
     rol: fila.rol as Rol,
     barrioId: fila.barrioId,
+    ciudad: fila.ciudad,
+    direccion: fila.direccion,
     saldoPuntos: fila.saldoPuntos,
     activo: fila.activo,
     aceptaDatos: fila.aceptaDatos,
@@ -60,6 +62,8 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
           passwordHash: data.passwordHash,
           rol: data.rol,
           barrioId: data.barrioId,
+          ciudad: data.ciudad,
+          direccion: data.direccion,
           aceptaDatos: data.aceptaDatos,
           fechaAceptacionDatos: data.fechaAceptacionDatos,
           fechaRegistro: data.fechaRegistro,
@@ -172,6 +176,8 @@ export class PrismaUsuarioRepository implements IUsuarioRepository {
       ...(data.nombre === undefined ? {} : { nombre: data.nombre }),
       ...(data.telefono === undefined ? {} : { telefono: data.telefono }),
       ...(data.barrioId === undefined ? {} : { barrioId: data.barrioId }),
+      ...(data.ciudad === undefined ? {} : { ciudad: data.ciudad }),
+      ...(data.direccion === undefined ? {} : { direccion: data.direccion }),
       ...(data.passwordHash === undefined
         ? {}
         : { passwordHash: data.passwordHash }),

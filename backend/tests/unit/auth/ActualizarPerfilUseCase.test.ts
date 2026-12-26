@@ -18,6 +18,8 @@ const base: UsuarioProps = {
   passwordHash: 'hash-guardado',
   rol: 'CIUDADANO',
   barrioId: 1,
+  ciudad: null,
+  direccion: null,
   saldoPuntos: 40,
   activo: true,
   aceptaDatos: true,
@@ -121,6 +123,38 @@ describe('ActualizarPerfilUseCase (RF04)', () => {
     });
     expect(resultado.nombre).toBe('Ana Gómez');
     expect(resultado.barrioId).toBe(1);
+  });
+
+  it('actualiza ciudad y direccion opcionales normalizando espacios', async () => {
+    const { usuarioRepo, useCase } = crearDependencias();
+
+    const resultado = await useCase.execute({
+      usuarioId: USUARIO_ID,
+      ciudad: '  Cali  ',
+      direccion: '  Calle 5 #1-2  ',
+    });
+
+    expect(usuarioRepo.actualizarPerfil).toHaveBeenCalledWith(USUARIO_ID, {
+      ciudad: 'Cali',
+      direccion: 'Calle 5 #1-2',
+    });
+    expect(resultado.ciudad).toBe('Cali');
+    expect(resultado.direccion).toBe('Calle 5 #1-2');
+  });
+
+  it('permite limpiar ciudad y direccion enviando cadenas vacías', async () => {
+    const { usuarioRepo, useCase } = crearDependencias();
+
+    await useCase.execute({
+      usuarioId: USUARIO_ID,
+      ciudad: '   ',
+      direccion: '',
+    });
+
+    expect(usuarioRepo.actualizarPerfil).toHaveBeenCalledWith(USUARIO_ID, {
+      ciudad: null,
+      direccion: null,
+    });
   });
 
   it('rechaza con 400 si no se envía ningún campo editable', async () => {
