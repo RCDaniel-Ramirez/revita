@@ -17,6 +17,8 @@ export interface CrearUsuarioInternoInput {
   password: string;
   rol: RolInterno;
   barrioId?: number | null;
+  ciudad?: string;
+  direccion?: string;
 }
 
 /**
@@ -54,6 +56,8 @@ export class CrearUsuarioInternoUseCase {
       passwordHash,
       rol: input.rol,
       barrioId: input.barrioId ?? null,
+      ciudad: input.ciudad,
+      direccion: input.direccion,
     });
 
     const creado = await this.usuarioRepo.crear({
@@ -64,6 +68,8 @@ export class CrearUsuarioInternoUseCase {
       passwordHash: usuario.passwordHash,
       rol: usuario.rol,
       barrioId: usuario.barrioId,
+      ciudad: usuario.ciudad,
+      direccion: usuario.direccion,
       aceptaDatos: usuario.aceptaDatos,
       fechaAceptacionDatos: usuario.fechaAceptacionDatos,
       fechaRegistro: usuario.fechaRegistro,

@@ -3,7 +3,6 @@ import { IImageStorage } from '../../application/ports/IImageStorage';
 import { CancelarReporteUseCase } from '../../application/use-cases/reportes/CancelarReporteUseCase';
 import { CrearReporteUseCase } from '../../application/use-cases/reportes/CrearReporteUseCase';
 import { ListarMisReportesUseCase } from '../../application/use-cases/reportes/ListarMisReportesUseCase';
-import { DomainError } from '../../domain/errors/DomainError';
 import {
   crearReporteSchema,
   idReporteParamSchema,
@@ -34,23 +33,21 @@ const sinCamposVacios = (body: unknown): Record<string, unknown> => {
 
 export const crearReporteController = (deps: ReporteControllerDeps) => ({
   crear: async (req: Request, res: Response): Promise<void> => {
-    const archivo = req.file;
-    if (!archivo) {
-      throw new DomainError('La fotografía del material es obligatoria.', 400);
-    }
-
     // Se valida todo el formulario y el actor ANTES de escribir la imagen:
     // un DTO inválido nunca deja archivos huérfanos en /uploads.
     const dto = parseOrThrow(crearReporteSchema, sinCamposVacios(req.body));
     const ciudadanoId = actorIdOrThrow(req);
 
-    const fotoUrl = await deps.imageStorage.guardar(archivo.buffer);
+    // La foto es opcional: si no llega archivo, el reporte se guarda con fotoUrl null.
+    const archivo = req.file;
+    const fotoUrl = archivo ? await deps.imageStorage.guardar(archivo.buffer) : null;
     let reporte;
     try {
       reporte = await deps.crearReporte.execute({
         ciudadanoId,
         materialId: dto.materialId,
         descripcion: dto.descripcion,
+        direccion: dto.direccion,
         fotoUrl,
         latitud: dto.latitud,
         longitud: dto.longitud,
@@ -58,10 +55,12 @@ export const crearReporteController = (deps: ReporteControllerDeps) => ({
     } catch (error) {
       // El caso de uso puede rechazar el reporte (material inactivo, usuario
       // desactivado...). Se compensa borrando la foto recién guardada.
-      try {
-        await deps.imageStorage.eliminar(fotoUrl);
-      } catch (errorLimpieza) {
-        console.error('No se pudo eliminar la fotografía huérfana:', errorLimpieza);
+      if (fotoUrl !== null) {
+        try {
+          await deps.imageStorage.eliminar(fotoUrl);
+        } catch (errorLimpieza) {
+          console.error('No se pudo eliminar la fotografía huérfana:', errorLimpieza);
+        }
       }
       throw error;
     }

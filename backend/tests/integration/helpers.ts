@@ -106,7 +106,7 @@ export const crearReporte = async (
   app: Express,
   accessToken: string,
   materialId = 1,
-): Promise<{ id: string; fotoUrl: string; estado: string; barrioId: number }> => {
+): Promise<{ id: string; fotoUrl: string | null; estado: string; barrioId: number }> => {
   const respuesta = await request(app)
     .post('/api/v1/reportes')
     .set('Authorization', `Bearer ${accessToken}`)
@@ -228,6 +228,7 @@ export const limpiarDatosPrueba = async (): Promise<void> => {
 
   const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? 'uploads');
   for (const reporte of reportes) {
+    if (!reporte.fotoUrl) continue; // Reportes sin foto (fotoUrl null).
     const nombreArchivo = path.basename(reporte.fotoUrl);
     if (!/^[0-9a-f-]{36}\.(jpg|png)$/i.test(nombreArchivo)) continue;
     try {

@@ -26,6 +26,16 @@ export const crearUsuarioInternoSchema = z.strictObject({
     .positive('El barrio debe ser un identificador válido.')
     .optional()
     .nullable(),
+  ciudad: z
+    .string()
+    .trim()
+    .max(120, 'La ciudad no puede superar 120 caracteres.')
+    .optional(),
+  direccion: z
+    .string()
+    .trim()
+    .max(200, 'La dirección no puede superar 200 caracteres.')
+    .optional(),
 });
 
 export const cambiarRolSchema = z.strictObject({

@@ -14,6 +14,8 @@ export interface UsuarioProps {
   passwordHash: string;
   rol: Rol;
   barrioId: number | null;
+  ciudad: string | null;
+  direccion: string | null;
   saldoPuntos: number;
   activo: boolean;
   aceptaDatos: boolean;
@@ -29,6 +31,8 @@ export interface DatosNuevoCiudadano {
   telefono: string;
   passwordHash: string;
   barrioId: number;
+  ciudad?: string | null;
+  direccion?: string | null;
   fechaRegistro?: Date;
 }
 
@@ -41,6 +45,8 @@ export interface DatosNuevoUsuarioInterno {
   passwordHash: string;
   rol: RolInterno;
   barrioId?: number | null;
+  ciudad?: string | null;
+  direccion?: string | null;
   fechaRegistro?: Date;
 }
 
@@ -49,6 +55,8 @@ export interface DatosActualizacionPerfil {
   nombre?: string;
   telefono?: string;
   barrioId?: number;
+  ciudad?: string | null;
+  direccion?: string | null;
   passwordHash?: string;
 }
 
@@ -60,6 +68,8 @@ export interface UsuarioPublico {
   telefono: string;
   rol: Rol;
   barrioId: number | null;
+  ciudad: string | null;
+  direccion: string | null;
   saldoPuntos: number;
   activo: boolean;
   fechaRegistro: Date;
@@ -87,6 +97,8 @@ export class Usuario {
   readonly passwordHash: string;
   readonly rol: Rol;
   readonly barrioId: number | null;
+  readonly ciudad: string | null;
+  readonly direccion: string | null;
   readonly saldoPuntos: number;
   readonly activo: boolean;
   readonly aceptaDatos: boolean;
@@ -101,11 +113,33 @@ export class Usuario {
     this.passwordHash = props.passwordHash;
     this.rol = props.rol;
     this.barrioId = props.barrioId;
+    this.ciudad = props.ciudad ?? null;
+    this.direccion = props.direccion ?? null;
     this.saldoPuntos = props.saldoPuntos;
     this.activo = props.activo;
     this.aceptaDatos = props.aceptaDatos;
     this.fechaAceptacionDatos = props.fechaAceptacionDatos;
     this.fechaRegistro = props.fechaRegistro;
+  }
+
+  /**
+   * Normaliza un texto opcional: recorta espacios y convierte vacío en null.
+   * Se usa para `ciudad` y `direccion`, que no son obligatorios.
+   */
+  private static normalizarOpcional(
+    valor: string | null | undefined,
+    campo: 'ciudad' | 'direccion',
+  ): string | null {
+    if (valor === undefined || valor === null) return null;
+    const limpio = valor.trim();
+    if (limpio === '') return null;
+    if (campo === 'ciudad' && limpio.length > 120) {
+      throw new DomainError('La ciudad no puede superar 120 caracteres.', 400);
+    }
+    if (campo === 'direccion' && limpio.length > 200) {
+      throw new DomainError('La dirección no puede superar 200 caracteres.', 400);
+    }
+    return limpio;
   }
 
   private static validarNombre(valor: string): string {
@@ -153,6 +187,8 @@ export class Usuario {
       passwordHash: datos.passwordHash,
       rol: 'CIUDADANO',
       barrioId: datos.barrioId,
+      ciudad: Usuario.normalizarOpcional(datos.ciudad, 'ciudad'),
+      direccion: Usuario.normalizarOpcional(datos.direccion, 'direccion'),
       saldoPuntos: 0,
       activo: true,
       aceptaDatos: true,
@@ -193,6 +229,8 @@ export class Usuario {
       passwordHash: datos.passwordHash,
       rol: datos.rol,
       barrioId: datos.barrioId ?? null,
+      ciudad: Usuario.normalizarOpcional(datos.ciudad, 'ciudad'),
+      direccion: Usuario.normalizarOpcional(datos.direccion, 'direccion'),
       saldoPuntos: 0,
       activo: true,
       aceptaDatos: true,
@@ -206,7 +244,12 @@ export class Usuario {
     if (props.saldoPuntos < 0) {
       throw new DomainError('El saldo de puntos no puede ser negativo.', 400);
     }
-    return new Usuario({ ...props, correo: normalizarCorreo(props.correo) });
+    return new Usuario({
+      ...props,
+      correo: normalizarCorreo(props.correo),
+      ciudad: props.ciudad ?? null,
+      direccion: props.direccion ?? null,
+    });
   }
 
   estaActivo(): boolean {
@@ -236,6 +279,15 @@ export class Usuario {
       barrioId = datos.barrioId;
     }
 
+    const ciudad =
+      datos.ciudad === undefined
+        ? this.ciudad
+        : Usuario.normalizarOpcional(datos.ciudad, 'ciudad');
+    const direccion =
+      datos.direccion === undefined
+        ? this.direccion
+        : Usuario.normalizarOpcional(datos.direccion, 'direccion');
+
     if (datos.passwordHash !== undefined && !datos.passwordHash) {
       throw new DomainError('La contraseña es obligatoria.', 400);
     }
@@ -248,6 +300,8 @@ export class Usuario {
       passwordHash: datos.passwordHash ?? this.passwordHash,
       rol: this.rol,
       barrioId,
+      ciudad,
+      direccion,
       saldoPuntos: this.saldoPuntos,
       activo: this.activo,
       aceptaDatos: this.aceptaDatos,
@@ -264,6 +318,8 @@ export class Usuario {
       telefono: this.telefono,
       rol: this.rol,
       barrioId: this.barrioId,
+      ciudad: this.ciudad,
+      direccion: this.direccion,
       saldoPuntos: this.saldoPuntos,
       activo: this.activo,
       fechaRegistro: this.fechaRegistro,
