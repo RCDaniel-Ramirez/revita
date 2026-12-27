@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ApiError, registrarRecoleccion, urlFoto, type ReportePendiente } from '../services/api'
+import { ApiError, registrarRecoleccion, type ReportePendiente } from '../services/api'
+import FotoReporte from './FotoReporte'
 import { useDialogo } from './useDialogo'
 import './modal.css'
 
@@ -82,10 +83,15 @@ export default function ModalRecoleccion({
 
         {/* Datos del reporte */}
         <div className="modal-reporte">
-          <img src={urlFoto(reporte.fotoUrl)} alt={`Reporte de ${reporte.materialNombre}`} />
+          <FotoReporte
+            className="modal-foto"
+            fotoUrl={reporte.fotoUrl}
+            alt={`Reporte de ${reporte.materialNombre}`}
+          />
           <div>
             <p className="modal-material">{reporte.materialNombre}</p>
             <p>{reporte.barrioNombre}</p>
+            {reporte.direccion && <p>{reporte.direccion}</p>}
             <p>{reporte.descripcion ?? 'Sin descripción'}</p>
           </div>
         </div>

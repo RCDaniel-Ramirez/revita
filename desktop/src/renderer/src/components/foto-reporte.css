@@ -1,0 +1,12 @@
+/* Recuadro que reemplaza la foto cuando no hay */
+.foto-vacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: var(--gris);
+  color: var(--carbon);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}

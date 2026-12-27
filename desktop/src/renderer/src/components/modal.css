@@ -21,8 +21,8 @@
 
 /* Datos del reporte: foto a la izquierda, textos a la derecha */
 .modal-reporte { display: flex; gap: 16px; font-size: 14px; }
-.modal-reporte > div { min-width: 0; overflow-wrap: anywhere; }
-.modal-reporte img {
+.modal-reporte > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.modal-reporte .modal-foto {
   flex: none;
   width: 112px;
   height: 112px;

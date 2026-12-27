@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import FotoReporte from '../components/FotoReporte'
 import Listado from '../components/Listado'
 import ModalRecoleccion from '../components/ModalRecoleccion'
 import { useListado } from '../components/useListado'
@@ -6,7 +7,6 @@ import {
   listarBarriosActivos,
   listarMaterialesActivos,
   listarPendientes,
-  urlFoto,
   type Barrio,
   type FiltrosPendientes,
   type ReportePendiente
@@ -15,6 +15,13 @@ import './pendientes.css'
 
 const ESPERA_CIERRE_MS = 1500 // tiempo para leer el "Listo" del modal
 const SIN_FILTROS: FiltrosPendientes = {}
+
+// Dirección escrita por el ciudadano; si no hay, las coordenadas del GPS
+function ubicacion({ direccion, latitud, longitud }: ReportePendiente): string {
+  if (direccion) return direccion
+  if (latitud === null || longitud === null) return '—'
+  return `${latitud.toFixed(4)}, ${longitud.toFixed(4)}`
+}
 
 interface PropsFiltro {
   etiqueta: string
@@ -118,20 +125,16 @@ export default function Pendientes(): React.JSX.Element {
             {listado.items.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <img
+                  <FotoReporte
                     className="pendientes-foto"
-                    src={urlFoto(r.fotoUrl)}
+                    fotoUrl={r.fotoUrl}
                     alt={`Reporte de ${r.materialNombre}`}
                   />
                 </td>
                 <td>{r.materialNombre}</td>
                 <td>{r.barrioNombre}</td>
                 <td>{r.descripcion ?? '—'}</td>
-                <td>
-                  {r.latitud !== null && r.longitud !== null
-                    ? `${r.latitud.toFixed(4)}, ${r.longitud.toFixed(4)}`
-                    : '—'}
-                </td>
+                <td>{ubicacion(r)}</td>
                 <td>{new Date(r.fechaCreacion).toLocaleString('es-CO')}</td>
                 <td>
                   <button className="tabla-boton" onClick={() => setSeleccionado(r)}>
