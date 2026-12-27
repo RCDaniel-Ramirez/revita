@@ -1,66 +1,70 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Listado from '../components/Listado'
 import ModalRecoleccion from '../components/ModalRecoleccion'
-import { listarPendientes, urlFoto, ApiError, type ReportePendiente } from '../services/api'
-import '../assets/tabla.css'
+import { useListado } from '../components/useListado'
+import {
+  listarBarriosActivos,
+  listarMaterialesActivos,
+  listarPendientes,
+  urlFoto,
+  type Barrio,
+  type FiltrosPendientes,
+  type ReportePendiente
+} from '../services/api'
 import './pendientes.css'
 
 const ESPERA_CIERRE_MS = 1500 // tiempo para leer el "Listo" del modal
-const DURACION_AVISO_MS = 5000 // tiempo que se ve el aviso verde
+const SIN_FILTROS: FiltrosPendientes = {}
 
-export default function Pendientes(): React.JSX.Element {
-  const [reportes, setReportes] = useState<ReportePendiente[]>([])
-  const [total, setTotal] = useState(0)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-  // Reporte abierto en el modal (null = modal cerrado)
-  const [seleccionado, setSeleccionado] = useState<ReportePendiente | null>(null)
-  // Aviso verde con los puntos de la última recolección
-  const [aviso, setAviso] = useState<{ puntos: number } | null>(null)
-  const esperaCierre = useRef<number | undefined>(undefined)
+interface PropsFiltro {
+  etiqueta: string
+  pedir: () => Promise<Barrio[]> // un material también tiene id y nombre
+  valor?: number // sin valor = Todos
+  onCambio: (id?: number) => void
+}
 
-  // Cada vez que este número cambia, el efecto de abajo vuelve a pedir la lista
-  const [recarga, setRecarga] = useState(0)
+// Selector que carga sus opciones de un catálogo. "pedir" debe ser estable entre renders
+function FiltroCatalogo({ etiqueta, pedir, valor, onCambio }: PropsFiltro): React.JSX.Element {
+  const [opciones, setOpciones] = useState<Barrio[]>([])
+  const [fallo, setFallo] = useState(false)
 
-  // Pide la lista al abrir la pantalla y en cada recarga.
-  // El estado solo cambia después del await ("cargando" ya empieza en true).
   useEffect(() => {
-    let vigente = true // pasa a false si se sale de la pantalla o empieza otra carga
-
-    async function traerLista(): Promise<void> {
-      try {
-        const data = await listarPendientes()
-        if (!vigente) return
-        setReportes(data.items)
-        setTotal(data.total)
-      } catch (err) {
-        if (!vigente) return
-        setError(err instanceof ApiError ? err.message : 'Error inesperado')
-      }
-      setCargando(false)
-    }
-
-    void traerLista()
+    let vigente = true // pasa a false si se sale de la pantalla
+    pedir()
+      .then((items) => vigente && setOpciones(items))
+      .catch(() => vigente && setFallo(true))
     return () => {
       vigente = false
     }
-  }, [recarga])
+  }, [pedir])
 
-  // Recarga (botón Actualizar y después de registrar): muestra "Cargando..." y limpia el error
-  function cargar(): void {
-    setCargando(true)
-    setError('')
-    setRecarga((n) => n + 1)
-  }
+  return (
+    <label>
+      {etiqueta}
+      <select
+        value={valor ?? ''}
+        onChange={(e) => onCambio(Number(e.target.value) || undefined)}
+        disabled={fallo}
+      >
+        <option value="">{fallo ? 'No disponible' : 'Todos'}</option>
+        {opciones.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.nombre}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export default function Pendientes(): React.JSX.Element {
+  const listado = useListado(listarPendientes, SIN_FILTROS)
+  // Reporte abierto en el modal (null = modal cerrado)
+  const [seleccionado, setSeleccionado] = useState<ReportePendiente | null>(null)
+  const esperaCierre = useRef<number | undefined>(undefined)
 
   // Si se sale de la pantalla, cancela el cierre pendiente
   useEffect(() => () => window.clearTimeout(esperaCierre.current), [])
-
-  // El aviso verde se quita solo
-  useEffect(() => {
-    if (!aviso) return
-    const espera = window.setTimeout(() => setAviso(null), DURACION_AVISO_MS)
-    return () => window.clearTimeout(espera)
-  }, [aviso])
 
   const cerrarModal = useCallback((): void => setSeleccionado(null), [])
 
@@ -70,40 +74,34 @@ export default function Pendientes(): React.JSX.Element {
     esperaCierre.current = window.setTimeout(() => {
       // Solo cierra este modal, por si ya se abrió el de otro reporte
       setSeleccionado((actual) => (actual?.id === reporteId ? null : actual))
-      setAviso({ puntos })
-      cargar()
+      listado.avisarYRecargar(`Recolección registrada: se generaron ${puntos} puntos.`)
     }, ESPERA_CIERRE_MS)
   }
 
   return (
-    <section>
-      {/* Encabezado: título y total a la izquierda, botón a la derecha */}
-      <header className="lista-encabezado">
-        <div>
-          <h1>Reportes pendientes</h1>
-          <p>{total} por recoger</p>
-        </div>
-        <button onClick={cargar} disabled={cargando}>
-          {cargando ? 'Cargando...' : 'Actualizar'}
-        </button>
-      </header>
-
-      {/* Mensajes: error o lista vacía */}
-      {error && <div className="lista-error">{error}</div>}
-
-      {!error && !cargando && reportes.length === 0 && (
-        <p className="lista-vacio">No hay reportes pendientes por ahora.</p>
-      )}
-
-      {/* Aviso de recolección registrada */}
-      {aviso && (
-        <p className="lista-aviso" role="status">
-          Recolección registrada: se generaron {aviso.puntos} puntos.
-        </p>
-      )}
-
-      {/* Tabla de reportes */}
-      {reportes.length > 0 && (
+    <>
+      <Listado
+        titulo="Reportes pendientes"
+        textoTotal="por recoger"
+        textoVacio="No hay reportes pendientes con estos filtros."
+        listado={listado}
+        filtros={
+          <>
+            <FiltroCatalogo
+              etiqueta="Barrio"
+              pedir={listarBarriosActivos}
+              valor={listado.filtros.barrioId}
+              onCambio={(barrioId) => listado.filtrar({ barrioId })}
+            />
+            <FiltroCatalogo
+              etiqueta="Material"
+              pedir={listarMaterialesActivos}
+              valor={listado.filtros.materialId}
+              onCambio={(materialId) => listado.filtrar({ materialId })}
+            />
+          </>
+        }
+      >
         <table className="tabla">
           <thead>
             <tr>
@@ -117,7 +115,7 @@ export default function Pendientes(): React.JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {reportes.map((r) => (
+            {listado.items.map((r) => (
               <tr key={r.id}>
                 <td>
                   <img
@@ -144,7 +142,7 @@ export default function Pendientes(): React.JSX.Element {
             ))}
           </tbody>
         </table>
-      )}
+      </Listado>
 
       {/* Modal para registrar la recolección del reporte elegido */}
       {seleccionado && (
@@ -155,6 +153,6 @@ export default function Pendientes(): React.JSX.Element {
           onRegistrado={(puntos) => alRegistrar(seleccionado.id, puntos)}
         />
       )}
-    </section>
+    </>
   )
 }

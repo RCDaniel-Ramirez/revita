@@ -4,18 +4,20 @@ import '../assets/tabla.css'
 
 interface Props {
   titulo: string
-  textoCrear: string
+  textoTotal?: string // va después del número: "25 por recoger"
+  textoCrear?: string // sin esto no hay botón de crear
   textoVacio: string
   listado: EstadoListado
   filtros: ReactNode
-  onCrear: () => void
+  onCrear?: () => void
   className?: string
   children: ReactNode // la tabla
 }
 
-// Vista común de las pantallas de administración: encabezado, filtros, mensajes y paginación
+// Vista común de las pantallas con lista: encabezado, filtros, mensajes y paginación
 export default function Listado({
   titulo,
+  textoTotal = 'en total',
   textoCrear,
   textoVacio,
   listado,
@@ -32,10 +34,12 @@ export default function Listado({
       <header className="lista-encabezado">
         <div>
           <h1>{titulo}</h1>
-          <p>{total} en total</p>
+          <p>
+            {total} {textoTotal}
+          </p>
         </div>
         <div className="lista-acciones">
-          <button onClick={onCrear}>{textoCrear}</button>
+          {onCrear && <button onClick={onCrear}>{textoCrear}</button>}
           <button onClick={recargar} disabled={cargando}>
             {cargando ? 'Cargando...' : 'Actualizar'}
           </button>

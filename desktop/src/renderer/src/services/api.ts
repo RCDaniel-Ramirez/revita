@@ -18,9 +18,7 @@ export interface UsuarioPublico {
 // El usuario de la sesión tiene los mismos datos
 export type Usuario = UsuarioPublico
 
-export interface LoginResponse {
-  accessToken: string
-  refreshToken: string
+export interface LoginResponse extends Tokens {
   usuario: Usuario
 }
 
@@ -32,19 +30,68 @@ export class ApiError extends Error {
   }
 }
 
-let accessToken: string | null = null
+// --- Sesión: solo vive en memoria, al cerrar la app se pierde ---
 
-export function setAccessToken(token: string | null): void {
-  accessToken = token
+export interface Tokens {
+  accessToken: string // va en cada petición; dura 15 minutos
+  refreshToken: string // sirve una sola vez, para pedir un par nuevo
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+let sesion: Tokens | null = null
+let alVencer: (() => void) | null = null
+let renovacion: Promise<void> | null = null // renovación en curso, si la hay
 
-  let res: Response
+// "avisarVencida" se llama si la sesión ya no se puede renovar
+export function abrirSesion(tokens: Tokens, avisarVencida: () => void): void {
+  sesion = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }
+  alVencer = avisarVencida
+}
+
+// Borra la sesión local de inmediato y le pide a la API anular el refreshToken
+export function cerrarSesion(): void {
+  const anterior = sesion
+  sesion = null
+  alVencer = null
+  if (anterior) anularToken(anterior.refreshToken)
+}
+
+// Si la API no responde, se sale igual: el token vence solo en unos días
+function anularToken(refreshToken: string): void {
+  enviar('/auth/logout', 'POST', { refreshToken }).catch(() => undefined)
+}
+
+// Cambia los tokens vencidos por unos nuevos
+async function renovarSesion(vencida: Tokens): Promise<void> {
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    const res = await enviar('/auth/refresh', 'POST', { refreshToken: vencida.refreshToken })
+    const nueva = await leer<Tokens>(res)
+    if (sesion === vencida) sesion = nueva
+    // Se cerró sesión mientras llegaba la respuesta: los tokens nuevos no se usan
+    else anularToken(nueva.refreshToken)
+  } catch (err) {
+    // Solo un 401 significa que la sesión terminó; sin conexión se puede reintentar
+    if (!(err instanceof ApiError) || err.status !== 401) throw err
+    if (sesion === vencida) {
+      const avisar = alVencer
+      sesion = null
+      alVencer = null
+      avisar?.()
+    }
+    throw new ApiError('Tu sesión venció. Ingresa de nuevo.', 401)
+  }
+}
+
+// Hace la petición; el token es opcional porque el login no lo lleva
+async function enviar(
+  path: string,
+  method: string,
+  body?: unknown,
+  token?: string
+): Promise<Response> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  try {
+    return await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined
@@ -52,7 +99,28 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   } catch {
     throw new ApiError('No se pudo conectar con el servidor. ¿Está encendida la API?', 0)
   }
+}
 
+// Petición con la sesión actual. Si el token venció (401), lo renueva y repite una vez
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const usada = sesion
+  const res = await enviar(path, method, body, usada?.accessToken)
+  if (res.status !== 401 || !usada) return leer<T>(res)
+
+  // Si varias peticiones fallan a la vez, todas esperan la misma renovación,
+  // porque el refreshToken solo sirve una vez
+  if (sesion === usada) {
+    renovacion ??= renovarSesion(usada).finally(() => {
+      renovacion = null
+    })
+    await renovacion
+  }
+  if (!sesion) throw new ApiError('Tu sesión venció. Ingresa de nuevo.', 401)
+  return leer<T>(await enviar(path, method, body, sesion.accessToken))
+}
+
+// Lee la respuesta; si la API devolvió un error, lo lanza con su mensaje
+async function leer<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     throw new ApiError((data as { error?: string }).error ?? 'Error inesperado', res.status)
@@ -91,8 +159,16 @@ export interface Paginacion {
   limit: number
 }
 
-export function listarPendientes(page = 1, limit = 20): Promise<Listado<ReportePendiente>> {
-  return request<Listado<ReportePendiente>>(`/recolecciones/pendientes?page=${page}&limit=${limit}`)
+export interface FiltrosPendientes {
+  barrioId?: number
+  materialId?: number
+}
+
+// Reportes por recoger, del más antiguo al más reciente (solo GESTOR)
+export function listarPendientes(
+  consulta: FiltrosPendientes & Paginacion
+): Promise<Listado<ReportePendiente>> {
+  return request<Listado<ReportePendiente>>(`/recolecciones/pendientes${aParametros(consulta)}`)
 }
 
 // La API entrega la foto como "/uploads/xxx.jpg"; aquí se arma la dirección completa.
@@ -190,6 +266,12 @@ export interface Recompensa extends Barrio {
 // Barrios activos para los selectores (catálogo público); la API responde { items: [...] }.
 export async function listarBarriosActivos(): Promise<Barrio[]> {
   const data = await request<{ items: Barrio[] }>('/catalogo/barrios')
+  return data.items
+}
+
+// Materiales activos para los selectores (catálogo público)
+export async function listarMaterialesActivos(): Promise<Material[]> {
+  const data = await request<{ items: Material[] }>('/catalogo/materiales')
   return data.items
 }
 

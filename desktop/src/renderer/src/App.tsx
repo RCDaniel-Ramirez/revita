@@ -2,24 +2,28 @@ import { useState } from 'react'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import { pantallasPara } from './pantallas'
-import { setAccessToken, type Usuario } from './services/api'
+import { abrirSesion, cerrarSesion, type Usuario } from './services/api'
 
 function App(): React.JSX.Element {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   // Pantalla elegida en el menú (null = la primera permitida para el rol)
   const [pantallaId, setPantallaId] = useState<string | null>(null)
 
-  function cerrarSesion(): void {
-    setAccessToken(null)
+  // Mensaje del login cuando la sesión terminó sola
+  const [avisoLogin, setAvisoLogin] = useState('')
+
+  function volverAlLogin(aviso = ''): void {
     setUsuario(null)
     setPantallaId(null)
+    setAvisoLogin(aviso)
   }
 
   if (!usuario) {
     return (
       <Login
-        onLogin={(u, token) => {
-          setAccessToken(token)
+        aviso={avisoLogin}
+        onLogin={(u, tokens) => {
+          abrirSesion(tokens, () => volverAlLogin('Tu sesión venció. Ingresa de nuevo.'))
           setUsuario(u)
         }}
       />
@@ -38,7 +42,10 @@ function App(): React.JSX.Element {
       menu={permitidas}
       pantallaActiva={actual?.id}
       onNavegar={setPantallaId}
-      onCerrarSesion={cerrarSesion}
+      onCerrarSesion={() => {
+        cerrarSesion()
+        volverAlLogin()
+      }}
     >
       {actual && <actual.componente usuarioId={usuario.id} />}
     </Layout>
