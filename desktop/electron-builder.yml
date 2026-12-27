@@ -1,5 +1,6 @@
-appId: com.electron.app
-productName: desktop
+appId: com.revita.gestion
+productName: ReVita Gestion
+copyright: Equipo ReVita
 directories:
   buildResources: build
 files:
@@ -12,9 +13,11 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: desktop
+  # Logo de ReVita (sin esto toma el icono de Electron de build/)
+  icon: resources/icon.png
+  executableName: ReVita-Gestion
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  artifactName: ReVita-Gestion-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
@@ -38,6 +41,4 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
+publish: null
