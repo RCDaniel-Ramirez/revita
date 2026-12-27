@@ -13,6 +13,11 @@ export const crearReporteSchema = z.strictObject({
     .trim()
     .max(500, 'La descripción no puede superar 500 caracteres.')
     .optional(),
+  direccion: z
+    .string()
+    .trim()
+    .max(200, 'La dirección no puede superar 200 caracteres.')
+    .optional(),
   latitud: z.coerce
     .number({ error: 'La latitud no es válida.' })
     .min(-90, 'La latitud debe estar entre -90 y 90.')
@@ -23,7 +28,7 @@ export const crearReporteSchema = z.strictObject({
     .min(-180, 'La longitud debe estar entre -180 y 180.')
     .max(180, 'La longitud debe estar entre -180 y 180.')
     .optional(),
-  // La fotografía llega como archivo multipart; su URL la genera el servidor.
+  // La fotografía es opcional y llega como archivo multipart; su URL la genera el servidor.
 }).refine(
   (dto) => (dto.latitud === undefined) === (dto.longitud === undefined),
   { message: 'Debe indicar latitud y longitud juntas.', path: ['latitud'] },

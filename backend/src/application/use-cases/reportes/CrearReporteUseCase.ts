@@ -9,18 +9,20 @@ export interface CrearReporteInput {
   ciudadanoId: string;
   materialId: number;
   descripcion?: string | null;
-  fotoUrl: string;
+  direccion?: string | null;
+  fotoUrl?: string | null;
   latitud?: number | null;
   longitud?: number | null;
 }
 
 /**
- * RF08, RF09: el ciudadano crea un reporte con foto, material y ubicación.
+ * RF08, RF09: el ciudadano crea un reporte con material, ubicación y foto opcional.
  *
  * Decisiones:
  *  - El barrio se toma del perfil del ciudadano, no del cliente: evita reportar
  *    a nombre de otro barrio y mantiene coherencia con el tablero público.
- *  - La fotoUrl la genera el middleware de subida; aquí solo se valida que exista.
+ *  - La fotoUrl la genera el middleware de subida cuando llega un archivo; si
+ *    no hay foto, el reporte se guarda con fotoUrl null.
  *  - El material debe estar activo (RF19): un material desactivado no se reporta.
  */
 export class CrearReporteUseCase {
@@ -53,7 +55,8 @@ export class CrearReporteUseCase {
       materialId: input.materialId,
       barrioId: usuario.barrioId,
       descripcion: input.descripcion ?? null,
-      fotoUrl: input.fotoUrl,
+      direccion: input.direccion ?? null,
+      fotoUrl: input.fotoUrl ?? null,
       latitud: input.latitud ?? null,
       longitud: input.longitud ?? null,
     });
@@ -64,6 +67,7 @@ export class CrearReporteUseCase {
       materialId: reporte.materialId,
       barrioId: reporte.barrioId,
       descripcion: reporte.descripcion,
+      direccion: reporte.direccion,
       fotoUrl: reporte.fotoUrl,
       latitud: reporte.latitud,
       longitud: reporte.longitud,

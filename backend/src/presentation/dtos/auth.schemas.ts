@@ -25,6 +25,16 @@ export const registroSchema = z.strictObject({
     .number({ error: 'El barrio es obligatorio.' })
     .int('El barrio debe ser un identificador válido.')
     .positive('El barrio debe ser un identificador válido.'),
+  ciudad: z
+    .string()
+    .trim()
+    .max(120, 'La ciudad no puede superar 120 caracteres.')
+    .optional(),
+  direccion: z
+    .string()
+    .trim()
+    .max(200, 'La dirección no puede superar 200 caracteres.')
+    .optional(),
   aceptaDatos: z
     .boolean({ error: 'Debe indicar si acepta el tratamiento de datos.' })
     .refine((valor) => valor === true, {
@@ -65,6 +75,16 @@ export const actualizarPerfilSchema = z
       .int('El barrio debe ser un identificador válido.')
       .positive('El barrio debe ser un identificador válido.')
       .optional(),
+    ciudad: z
+      .string()
+      .trim()
+      .max(120, 'La ciudad no puede superar 120 caracteres.')
+      .optional(),
+    direccion: z
+      .string()
+      .trim()
+      .max(200, 'La dirección no puede superar 200 caracteres.')
+      .optional(),
     passwordActual: z
       .string()
       .min(1, 'La contraseña actual es obligatoria.')
@@ -86,6 +106,8 @@ export const actualizarPerfilSchema = z
       obj.nombre !== undefined ||
       obj.telefono !== undefined ||
       obj.barrioId !== undefined ||
+      obj.ciudad !== undefined ||
+      obj.direccion !== undefined ||
       obj.passwordNueva !== undefined,
     'Debe indicar al menos un campo para actualizar el perfil.',
   );

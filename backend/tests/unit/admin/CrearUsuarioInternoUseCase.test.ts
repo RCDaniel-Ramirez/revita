@@ -34,6 +34,8 @@ const crearDependencias = () => {
         passwordHash: data.passwordHash,
         rol: data.rol,
         barrioId: data.barrioId,
+        ciudad: data.ciudad,
+        direccion: data.direccion,
         saldoPuntos: 0,
         activo: true,
         aceptaDatos: data.aceptaDatos,

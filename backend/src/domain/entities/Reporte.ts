@@ -8,7 +8,8 @@ export interface ReporteProps {
   materialId: number;
   barrioId: number;
   descripcion: string | null;
-  fotoUrl: string;
+  direccion: string | null;
+  fotoUrl: string | null;
   latitud: number | null;
   longitud: number | null;
   estado: EstadoReporte;
@@ -21,7 +22,8 @@ export interface DatosNuevoReporte {
   materialId: number;
   barrioId: number;
   descripcion?: string | null;
-  fotoUrl: string;
+  direccion?: string | null;
+  fotoUrl?: string | null;
   latitud?: number | null;
   longitud?: number | null;
   fechaCreacion?: Date;
@@ -33,7 +35,8 @@ export interface ReportePublico {
   materialId: number;
   barrioId: number;
   descripcion: string | null;
-  fotoUrl: string;
+  direccion: string | null;
+  fotoUrl: string | null;
   latitud: number | null;
   longitud: number | null;
   estado: EstadoReporte;
@@ -45,7 +48,7 @@ export interface ReportePublico {
  *
  * Invariantes:
  *  - Nace siempre en estado PENDIENTE (RF08).
- *  - La foto es obligatoria y la URL la genera el servidor, no el cliente (RNF14).
+ *  - La foto es opcional; cuando existe, su URL la genera el servidor (RNF14).
  *  - Latitud y longitud van juntas o no van; fuera de rango se rechaza (RF09).
  *  - Solo un reporte PENDIENTE puede cancelarse (RF10).
  */
@@ -55,7 +58,8 @@ export class Reporte {
   readonly materialId: number;
   readonly barrioId: number;
   readonly descripcion: string | null;
-  readonly fotoUrl: string;
+  readonly direccion: string | null;
+  readonly fotoUrl: string | null;
   readonly latitud: number | null;
   readonly longitud: number | null;
   readonly estado: EstadoReporte;
@@ -67,7 +71,8 @@ export class Reporte {
     this.materialId = props.materialId;
     this.barrioId = props.barrioId;
     this.descripcion = props.descripcion;
-    this.fotoUrl = props.fotoUrl;
+    this.direccion = props.direccion ?? null;
+    this.fotoUrl = props.fotoUrl ?? null;
     this.latitud = props.latitud;
     this.longitud = props.longitud;
     this.estado = props.estado;
@@ -75,10 +80,7 @@ export class Reporte {
   }
 
   static crear(datos: DatosNuevoReporte): Reporte {
-    const fotoUrl = datos.fotoUrl.trim();
-    if (!fotoUrl) {
-      throw new DomainError('La fotografía del material es obligatoria.', 400);
-    }
+    const fotoUrl = datos.fotoUrl?.trim() ? datos.fotoUrl.trim() : null;
     if (!Number.isInteger(datos.materialId) || datos.materialId <= 0) {
       throw new DomainError('Debe indicar un material válido.', 400);
     }
@@ -89,6 +91,11 @@ export class Reporte {
     const descripcion = datos.descripcion?.trim() ? datos.descripcion.trim() : null;
     if (descripcion && descripcion.length > 500) {
       throw new DomainError('La descripción no puede superar 500 caracteres.', 400);
+    }
+
+    const direccion = datos.direccion?.trim() ? datos.direccion.trim() : null;
+    if (direccion && direccion.length > 200) {
+      throw new DomainError('La dirección no puede superar 200 caracteres.', 400);
     }
 
     const latitud = datos.latitud ?? null;
@@ -109,6 +116,7 @@ export class Reporte {
       materialId: datos.materialId,
       barrioId: datos.barrioId,
       descripcion,
+      direccion,
       fotoUrl,
       latitud,
       longitud,
@@ -132,6 +140,7 @@ export class Reporte {
       materialId: this.materialId,
       barrioId: this.barrioId,
       descripcion: this.descripcion,
+      direccion: this.direccion,
       fotoUrl: this.fotoUrl,
       latitud: this.latitud,
       longitud: this.longitud,

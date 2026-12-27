@@ -70,3 +70,66 @@ describe('Validación de contraseñas por bytes (bcrypt <= 72 bytes)', () => {
     }
   });
 });
+
+describe('ciudad y direccion opcionales (RF01, RF04)', () => {
+  it('acepta ciudad y direccion en el registro y recorta espacios', () => {
+    const resultado = registroSchema.safeParse({
+      nombre: 'Ana Gómez',
+      correo: 'ana@correo.com',
+      telefono: '3001234567',
+      password: 'Clave1234',
+      barrioId: 1,
+      ciudad: '  Medellín  ',
+      direccion: '  Carrera 45 #10-20  ',
+      aceptaDatos: true,
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data.ciudad).toBe('Medellín');
+      expect(resultado.data.direccion).toBe('Carrera 45 #10-20');
+    }
+  });
+
+  it('acepta el registro sin ciudad ni direccion (compatibilidad)', () => {
+    const resultado = registroSchema.safeParse({
+      nombre: 'Ana Gómez',
+      correo: 'ana@correo.com',
+      telefono: '3001234567',
+      password: 'Clave1234',
+      barrioId: 1,
+      aceptaDatos: true,
+    });
+
+    expect(resultado.success).toBe(true);
+  });
+
+  it('rechaza una direccion de más de 200 caracteres', () => {
+    const resultado = crearReporteRegistroConDireccion('x'.repeat(201));
+    expect(resultado.success).toBe(false);
+    if (!resultado.success) {
+      expect(resultado.error.issues.map((issue) => issue.message)).toContain(
+        'La dirección no puede superar 200 caracteres.',
+      );
+    }
+  });
+
+  it('acepta actualizar solo ciudad o direccion en PATCH /auth/me', () => {
+    const conCiudad = actualizarPerfilSchema.safeParse({ ciudad: 'Cali' });
+    const conDireccion = actualizarPerfilSchema.safeParse({ direccion: 'Calle 1' });
+
+    expect(conCiudad.success).toBe(true);
+    expect(conDireccion.success).toBe(true);
+  });
+});
+
+const crearReporteRegistroConDireccion = (direccion: string) =>
+  registroSchema.safeParse({
+    nombre: 'Ana Gómez',
+    correo: 'ana@correo.com',
+    telefono: '3001234567',
+    password: 'Clave1234',
+    barrioId: 1,
+    direccion,
+    aceptaDatos: true,
+  });

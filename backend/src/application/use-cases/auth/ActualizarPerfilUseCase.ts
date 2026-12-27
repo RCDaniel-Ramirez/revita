@@ -12,6 +12,8 @@ export interface ActualizarPerfilInput {
   nombre?: string;
   telefono?: string;
   barrioId?: number;
+  ciudad?: string;
+  direccion?: string;
   passwordActual?: string;
   passwordNueva?: string;
 }
@@ -51,6 +53,8 @@ export class ActualizarPerfilUseCase {
       input.nombre !== undefined ||
       input.telefono !== undefined ||
       input.barrioId !== undefined ||
+      input.ciudad !== undefined ||
+      input.direccion !== undefined ||
       cambiaPassword;
 
     if (!tieneAlgunCambio) {
@@ -93,6 +97,8 @@ export class ActualizarPerfilUseCase {
       nombre: input.nombre,
       telefono: input.telefono,
       barrioId: input.barrioId,
+      ciudad: input.ciudad,
+      direccion: input.direccion,
       passwordHash,
     });
 
@@ -100,6 +106,8 @@ export class ActualizarPerfilUseCase {
     if (input.nombre !== undefined) cambios.nombre = actualizado.nombre;
     if (input.telefono !== undefined) cambios.telefono = actualizado.telefono;
     if (input.barrioId !== undefined) cambios.barrioId = input.barrioId;
+    if (input.ciudad !== undefined) cambios.ciudad = actualizado.ciudad;
+    if (input.direccion !== undefined) cambios.direccion = actualizado.direccion;
     if (passwordHash !== undefined) cambios.passwordHash = passwordHash;
 
     const guardado =

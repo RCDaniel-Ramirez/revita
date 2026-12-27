@@ -7,7 +7,8 @@ export interface CrearReporteData {
   materialId: number;
   barrioId: number;
   descripcion: string | null;
-  fotoUrl: string;
+  direccion: string | null;
+  fotoUrl: string | null;
   latitud: number | null;
   longitud: number | null;
 }
@@ -39,7 +40,8 @@ export interface ReportePendiente {
   barrioId: number;
   barrioNombre: string;
   descripcion: string | null;
-  fotoUrl: string;
+  direccion: string | null;
+  fotoUrl: string | null;
   latitud: number | null;
   longitud: number | null;
   fechaCreacion: Date;

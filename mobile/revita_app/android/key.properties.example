@@ -1,0 +1,6 @@
+# Copy this file to key.properties and fill the values locally.
+# storeFile is relative to the android/ directory.
+storeFile=revita-upload-key.jks
+storePassword=
+keyAlias=
+keyPassword=

@@ -123,6 +123,51 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
     expect(perdedora.body.error).toBe('El correo ya está registrado.');
   });
 
+  it('registra y guarda ciudad y direccion opcionales en el perfil', async () => {
+    const sufijo = sufijoUnico();
+    const correo = `integracion.domicilio.${sufijo}@test.com`;
+    const password = 'Clave1234';
+
+    const registro = await request(app).post('/api/v1/auth/register').send({
+      nombre: 'Ciudadano Domicilio',
+      correo,
+      telefono: '3001234567',
+      password,
+      barrioId: 1,
+      ciudad: '  Bogotá  ',
+      direccion: '  Calle 10 #5-20  ',
+      aceptaDatos: true,
+    });
+    expect(registro.status).toBe(201);
+    expect(registro.body.usuario).toMatchObject({
+      ciudad: 'Bogotá',
+      direccion: 'Calle 10 #5-20',
+    });
+
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ correo, password });
+    expect(login.status).toBe(200);
+    const auth = `Bearer ${login.body.accessToken}`;
+
+    const me = await request(app).get('/api/v1/auth/me').set('Authorization', auth);
+    expect(me.status).toBe(200);
+    expect(me.body.usuario).toMatchObject({
+      ciudad: 'Bogotá',
+      direccion: 'Calle 10 #5-20',
+    });
+
+    const actualizacion = await request(app)
+      .patch('/api/v1/auth/me')
+      .set('Authorization', auth)
+      .send({ direccion: '  Carrera 7 #1-2  ' });
+    expect(actualizacion.status).toBe(200);
+    expect(actualizacion.body.usuario).toMatchObject({
+      ciudad: 'Bogotá',
+      direccion: 'Carrera 7 #1-2',
+    });
+  });
+
   it('Multer rechaza un formulario con demasiados campos y no guarda la foto', async () => {
     const sesion = await registrarYLogin(
       app,
@@ -244,5 +289,37 @@ describe('Integración HTTP: errores, CORS, uploads y tablero', () => {
     expect(foto.status).toBe(200);
     expect(foto.headers['content-type']).toContain('image/png');
     expect(foto.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('permite crear un reporte sin foto con direccion manual (fotoUrl null)', async () => {
+    const sufijo = sufijoUnico();
+    const sesion = await registrarYLogin(
+      app,
+      `integracion.sinfoto.${sufijo}@test.com`,
+      2,
+      'Ciudadano Sin Foto',
+    );
+    const auth = `Bearer ${sesion.accessToken}`;
+    const antes = await contarArchivos();
+
+    const respuesta = await request(app)
+      .post('/api/v1/reportes')
+      .set('Authorization', auth)
+      .field('materialId', '1')
+      .field('direccion', '  Calle 10 #5-20  ');
+
+    expect(respuesta.status).toBe(201);
+    expect(respuesta.body.reporte.fotoUrl).toBeNull();
+    expect(respuesta.body.reporte.direccion).toBe('Calle 10 #5-20');
+    expect(await contarArchivos()).toBe(antes);
+
+    const listado = await request(app)
+      .get('/api/v1/reportes/mios')
+      .set('Authorization', auth);
+    expect(listado.status).toBe(200);
+    expect(listado.body.items[0]).toMatchObject({
+      fotoUrl: null,
+      direccion: 'Calle 10 #5-20',
+    });
   });
 });

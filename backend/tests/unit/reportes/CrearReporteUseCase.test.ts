@@ -20,6 +20,8 @@ const usuarioBase: UsuarioProps = {
   passwordHash: 'hash',
   rol: 'CIUDADANO',
   barrioId: 3,
+  ciudad: null,
+  direccion: null,
   saldoPuntos: 0,
   activo: true,
   aceptaDatos: true,
@@ -78,6 +80,7 @@ const crearDependencias = (
         materialId: data.materialId,
         barrioId: data.barrioId,
         descripcion: data.descripcion,
+        direccion: data.direccion,
         fotoUrl: data.fotoUrl,
         latitud: data.latitud,
         longitud: data.longitud,
@@ -115,6 +118,25 @@ describe('CrearReporteUseCase (RF08, RF09)', () => {
         materialId: 1,
         barrioId: 3,
         fotoUrl: inputValido.fotoUrl,
+      }),
+    );
+  });
+
+  it('crea un reporte sin foto (fotoUrl null) y con direccion manual', async () => {
+    const { reporteRepo, useCase } = crearDependencias();
+
+    const resultado = await useCase.execute({
+      ciudadanoId: usuarioBase.id,
+      materialId: 1,
+      direccion: '  Calle 10 #5-20  ',
+    });
+
+    expect(resultado.fotoUrl).toBeNull();
+    expect(resultado.direccion).toBe('Calle 10 #5-20');
+    expect(reporteRepo.crear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fotoUrl: null,
+        direccion: 'Calle 10 #5-20',
       }),
     );
   });
