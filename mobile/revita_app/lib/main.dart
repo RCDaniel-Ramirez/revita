@@ -45,6 +45,7 @@ void main() {
       child: ReVitaApp(
         navigatorKey: navigatorKey,
         useDemoFallback: Env.useDemoFallback,
+        authRepository: authRepository,
         reportsRepository: reportsRepository,
         onLogout: authRepository.logout,
       ),

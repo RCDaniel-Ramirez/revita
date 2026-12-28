@@ -19,7 +19,7 @@ class MaterialReportModel {
   final int barrioId;
   final ReportStatus estado;
   final DateTime fechaCreacion;
-  final String fotoUrl;
+  final String? fotoUrl;
   final String? descripcion;
   final double? latitud;
   final double? longitud;
@@ -36,7 +36,7 @@ class MaterialReportModel {
         barrioId is! int ||
         estado is! String ||
         fechaCreacion is! String ||
-        fotoUrl is! String) {
+        (fotoUrl != null && fotoUrl is! String)) {
       throw const FormatException('El servidor devolvió un reporte inválido.');
     }
 
@@ -53,7 +53,7 @@ class MaterialReportModel {
       barrioId: barrioId,
       estado: parsedStatus,
       fechaCreacion: DateTime.parse(fechaCreacion),
-      fotoUrl: fotoUrl,
+      fotoUrl: fotoUrl as String?,
       descripcion: json['descripcion'] as String?,
       latitud: _optionalDouble(json['latitud']),
       longitud: _optionalDouble(json['longitud']),

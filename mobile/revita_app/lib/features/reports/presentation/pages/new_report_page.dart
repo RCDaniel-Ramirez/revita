@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -32,13 +33,21 @@ class NewReportPage extends StatefulWidget {
 class _NewReportPageState extends State<NewReportPage> {
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
+  final _addressController = TextEditingController();
   final _imagePicker = ImagePicker();
+  static final _geocoder = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 3),
+      receiveTimeout: const Duration(seconds: 3),
+    ),
+  );
   late Future<List<MaterialOption>> _materialsFuture;
   int? _selectedMaterialId;
   Uint8List? _photoBytes;
   String? _photoFileName;
   double? _latitude;
   double? _longitude;
+  String? _autoResolvedAddress;
   bool _isSubmitting = false;
   bool _isLocating = false;
   int _pointsBalance = 0;
@@ -48,11 +57,15 @@ class _NewReportPageState extends State<NewReportPage> {
     super.initState();
     _materialsFuture = widget.getMaterials();
     _loadPoints();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _captureLocation();
+    });
   }
 
   @override
   void dispose() {
     _descriptionController.dispose();
+    _addressController.dispose();
     super.dispose();
   }
 
@@ -140,6 +153,24 @@ class _NewReportPageState extends State<NewReportPage> {
                   isLocating: _isLocating,
                   onLocate: _captureLocation,
                   onEdit: _editLocation,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _addressController,
+                  maxLength: 200,
+                  maxLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Dirección (opcional)',
+                    hintText: 'Escribe una dirección o referencia',
+                    prefixIcon: Icon(Icons.home_outlined),
+                    alignLabelWithHint: true,
+                  ),
+                  onChanged: (value) {
+                    if (value.trim() != _autoResolvedAddress) {
+                      _autoResolvedAddress = null;
+                    }
+                  },
                 ),
                 const SizedBox(height: 14),
                 Container(
@@ -362,6 +393,11 @@ class _NewReportPageState extends State<NewReportPage> {
         _latitude = position.latitude;
         _longitude = position.longitude;
       });
+      if (_addressController.text.trim() == _autoResolvedAddress) {
+        _addressController.clear();
+      }
+      _autoResolvedAddress = null;
+      await _resolveAddress(position.latitude, position.longitude);
     } on Failure catch (failure) {
       if (mounted) _showMessage(failure.message);
     } on Exception {
@@ -370,6 +406,72 @@ class _NewReportPageState extends State<NewReportPage> {
       }
     } finally {
       if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
+  Future<void> _resolveAddress(double latitude, double longitude) async {
+    try {
+      final response = await _geocoder.get<dynamic>(
+        'https://nominatim.openstreetmap.org/reverse',
+        queryParameters: {
+          'format': 'jsonv2',
+          'lat': latitude,
+          'lon': longitude,
+          'zoom': 18,
+          'addressdetails': 1,
+        },
+        options: Options(
+          headers: {'User-Agent': 'revita_app/1.0.0', 'Accept-Language': 'es'},
+        ),
+      );
+      final data = response.data;
+      if (data is! Map) return;
+      final address = data['address'];
+      if (!mounted ||
+          address is! Map ||
+          _latitude != latitude ||
+          _longitude != longitude) {
+        return;
+      }
+      final street =
+          [
+            address['road'],
+            address['pedestrian'],
+            address['residential'],
+            address['path'],
+          ].whereType<String>().firstWhere(
+            (value) => value.trim().isNotEmpty,
+            orElse: () => '',
+          );
+      final houseNumber = address['house_number'];
+      final parts = <String>[
+        if (street.isNotEmpty)
+          [street, if (houseNumber is String) houseNumber].join(' '),
+        for (final key in [
+          'neighbourhood',
+          'suburb',
+          'city',
+          'town',
+          'village',
+        ])
+          if (address[key] is String) address[key] as String,
+      ];
+      final resolvedAddress = parts
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .toSet()
+          .join(', ');
+      if (resolvedAddress.isEmpty ||
+          (_addressController.text.trim().isNotEmpty &&
+              _addressController.text.trim() != _autoResolvedAddress)) {
+        return;
+      }
+      _addressController.text = resolvedAddress.length > 200
+          ? resolvedAddress.substring(0, 200)
+          : resolvedAddress;
+      _autoResolvedAddress = _addressController.text;
+    } on DioException {
+      // Reverse geocoding is best-effort; coordinates and manual entry remain available.
     }
   }
 
@@ -512,6 +614,9 @@ class _NewReportPageState extends State<NewReportPage> {
           descripcion: _descriptionController.text.trim().isEmpty
               ? null
               : _descriptionController.text.trim(),
+          direccion: _addressController.text.trim().isEmpty
+              ? null
+              : _addressController.text.trim(),
           latitud: _latitude,
           longitud: _longitude,
         ),

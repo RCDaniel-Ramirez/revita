@@ -2,10 +2,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:revita_app/app/router.dart';
+import 'package:revita_app/features/auth/domain/entities/neighborhood_option.dart';
 import 'package:revita_app/features/auth/domain/entities/user_session.dart';
 import 'package:revita_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:revita_app/features/auth/domain/usecases/login_usecase.dart';
 import 'package:revita_app/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:revita_app/features/auth/presentation/pages/create_account_page.dart';
+import 'package:revita_app/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:revita_app/features/auth/presentation/pages/login_page.dart';
 
 void main() {
@@ -51,6 +54,38 @@ void main() {
       expect(repository.receivedPassword, 'Password123');
       expect(find.text('Mis reportes de prueba'), findsOneWidget);
     });
+
+    testWidgets('opens the create account screen', (tester) async {
+      final repository = _FakeAuthRepository();
+      await tester.pumpWidget(_buildPage(repository));
+
+      await tester.ensureVisible(find.text('Crear cuenta'));
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CreateAccountPage), findsOneWidget);
+      expect(
+        find.text('Acepto el tratamiento de mis datos personales.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opens password recovery with a server availability notice', (
+      tester,
+    ) async {
+      final repository = _FakeAuthRepository();
+      await tester.pumpWidget(_buildPage(repository));
+
+      await tester.ensureVisible(find.text('Olvidé mi contraseña'));
+      await tester.tap(find.text('Olvidé mi contraseña'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ForgotPasswordPage), findsOneWidget);
+      expect(
+        find.textContaining('El servidor aún no ofrece recuperación'),
+        findsOneWidget,
+      );
+    });
   });
 }
 
@@ -62,6 +97,10 @@ Widget _buildPage(AuthRepository repository) {
       routes: {
         AppRoutes.reports: (_) =>
             const Scaffold(body: Text('Mis reportes de prueba')),
+        AppRoutes.createAccount: (_) =>
+            CreateAccountPage(authRepository: repository),
+        AppRoutes.forgotPassword: (_) =>
+            ForgotPasswordPage(authRepository: repository),
       },
     ),
   );
@@ -90,4 +129,26 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<List<NeighborhoodOption>> getNeighborhoods() async => const [];
+
+  @override
+  Future<void> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required bool acceptsData,
+    required int neighborhoodId,
+  }) async {}
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String password,
+  }) async {}
 }

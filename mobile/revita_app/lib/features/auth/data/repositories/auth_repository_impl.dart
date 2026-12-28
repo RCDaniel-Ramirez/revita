@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:revita_app/core/error/failure.dart';
 import 'package:revita_app/core/storage/secure_storage.dart';
 import 'package:revita_app/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:revita_app/features/auth/domain/entities/neighborhood_option.dart';
 import 'package:revita_app/features/auth/domain/entities/user_session.dart';
 import 'package:revita_app/features/auth/domain/repositories/auth_repository.dart';
 
@@ -14,6 +15,37 @@ class AuthRepositoryImpl implements AuthRepository {
 
   final AuthRemoteDataSource remoteDataSource;
   final SecureStorage secureStorage;
+
+  @override
+  Future<List<NeighborhoodOption>> getNeighborhoods() =>
+      remoteDataSource.getNeighborhoods();
+
+  @override
+  Future<void> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required bool acceptsData,
+    required int neighborhoodId,
+  }) => remoteDataSource.register(
+    name: name,
+    email: email,
+    phone: phone,
+    password: password,
+    acceptsData: acceptsData,
+    neighborhoodId: neighborhoodId,
+  );
+
+  @override
+  Future<void> requestPasswordReset({required String email}) =>
+      remoteDataSource.requestPasswordReset(email: email);
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String password,
+  }) => remoteDataSource.resetPassword(token: token, password: password);
 
   @override
   Future<UserSession> login({

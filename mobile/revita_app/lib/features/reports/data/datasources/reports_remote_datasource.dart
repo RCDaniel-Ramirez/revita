@@ -84,6 +84,8 @@ class ReportsRemoteDataSource {
       'materialId': report.materialId.toString(),
       if (report.descripcion?.trim().isNotEmpty == true)
         'descripcion': report.descripcion!.trim(),
+      if (report.direccion?.trim().isNotEmpty == true)
+        'direccion': report.direccion!.trim(),
       if (report.latitud != null && report.longitud != null) ...{
         'latitud': report.latitud.toString(),
         'longitud': report.longitud.toString(),

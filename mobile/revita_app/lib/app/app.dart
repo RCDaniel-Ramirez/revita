@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:revita_app/app/app_colors.dart';
 import 'package:revita_app/app/router.dart';
+import 'package:revita_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:revita_app/features/reports/domain/repositories/reports_repository.dart';
 
 class ReVitaApp extends StatelessWidget {
   const ReVitaApp({
     required this.navigatorKey,
     required this.useDemoFallback,
+    required this.authRepository,
     required this.reportsRepository,
     required this.onLogout,
     super.key,
@@ -14,6 +16,7 @@ class ReVitaApp extends StatelessWidget {
 
   final GlobalKey<NavigatorState> navigatorKey;
   final bool useDemoFallback;
+  final AuthRepository authRepository;
   final ReportsRepository reportsRepository;
   final Future<void> Function() onLogout;
 
@@ -85,6 +88,7 @@ class ReVitaApp extends StatelessWidget {
       initialRoute: AppRoutes.login,
       routes: buildAppRoutes(
         useDemoFallback: useDemoFallback,
+        authRepository: authRepository,
         reportsRepository: reportsRepository,
         onLogout: onLogout,
       ),

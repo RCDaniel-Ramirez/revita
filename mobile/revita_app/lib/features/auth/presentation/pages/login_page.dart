@@ -78,9 +78,11 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       onSubmit: _submit,
                       onForgotPassword: () =>
-                          _showPlaceholder('La recuperación de contraseña'),
+                          Navigator.of(context)
+                              .pushNamed(AppRoutes.forgotPassword),
                       onCreateAccount: () =>
-                          _showPlaceholder('La creación de cuenta'),
+                          Navigator.of(context)
+                              .pushNamed(AppRoutes.createAccount),
                     ),
                     const SizedBox(height: 20),
                     const Text(
@@ -103,14 +105,6 @@ class _LoginPageState extends State<LoginPage> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
-  }
-
-  void _showPlaceholder(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$feature estará disponible próximamente.')),
-      );
   }
 }
 
